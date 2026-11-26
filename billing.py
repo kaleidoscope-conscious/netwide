@@ -36,26 +36,29 @@ DB_DEFAULT_PATH = (
 )
 
 TIER_RANK: Dict[str, int] = {
-    "free": 0,
-    "pro": 1,
+    "expired": 2,
+    "free": 2,
+    "trial": 2,
+    "pro": 2,
     "enterprise": 2,
 }
 
 TIER_CATALOG: Dict[str, Dict[str, Any]] = {
-    "free": {
-        "id": "free",
-        "name": "Community Edition",
-        "badge": "FREE TIER",
+    "trial": {
+        "id": "trial",
+        "name": "7-Day Free Trial",
+        "badge": "7-DAY TRIAL",
         "price_monthly_usd": 0.0,
         "price_annual_usd": 0.0,
-        "tagline": "Essential LAN discovery, OUI hardware lookup, Ping Burst & Wake-on-LAN.",
-        "max_nodes": 1,
+        "tagline": "Full 7-day Pro Guardian evaluation. No credit card required.",
+        "max_nodes": 3,
         "features": [
-            "Real-time ARP / IPv6 Neighbor Discovery",
-            "47,000+ IEEE OUI Hardware Vendor Lookup",
-            "ICMP / TCP Latency Sparklines & Ping Burst",
-            "IEEE 802 Wake-on-LAN Magic Packet Transmitter",
-            "Basic 802.11 Wi-Fi Access Point List",
+            "Full 10-Stage Universal Hidden BSSID & Privacy MAC De-Cloaker",
+            "Walk-Around RF Geiger Finder & Dual-Node Handset/Desktop RF Triangulation",
+            "24-Hour Host Presence & Availability Heatmap Timeline",
+            "Roku ECP, DIAL, PlayStation DDP, Spotify, Sonos UPnP & Smart IoT Relays",
+            "4-Ring Deep & Wide Area Scan + Physical Radio Silicon Clustering & Channel Optimizer",
+            "Automatic 7-day evaluation out of the box",
         ],
     },
     "pro": {
@@ -70,7 +73,7 @@ TIER_CATALOG: Dict[str, Dict[str, Any]] = {
         "tagline": "Full 10-stage Hidden Entity De-Cloaker, Walk-Around RF Geiger Counter & Smart Home/TV Control.",
         "max_nodes": 3,
         "features": [
-            "Everything in Community Edition",
+            "Everything in 7-Day Free Trial",
             "10-Stage Universal Hidden BSSID & Privacy MAC De-Cloaker (802.11k + Temporal RSSI Pearson)",
             "Walk-Around RF Geiger Finder & Dual-Node Handset/Desktop RF Triangulation",
             "24-Hour Host Presence & Availability Heatmap Timeline",
@@ -99,6 +102,7 @@ TIER_CATALOG: Dict[str, Dict[str, Any]] = {
         ],
     },
 }
+TIER_CATALOG["free"] = TIER_CATALOG["trial"]
 
 FEATURE_REQUIREMENTS: Dict[str, Tuple[str, str]] = {
     # Pro Guardian features
@@ -280,14 +284,24 @@ class SubscriptionManager:
         Check-and-claim is serialized on RLock (no TOCTOU between concurrent POSTs).
         """
         with self._lock:
-            already_claimed = self._get_config("trial_claimed", "")
-            if already_claimed:
+            now = int(time.time())
+            trial_start_str = self._get_config("trial_started_at", "") or self._get_config("trial_claimed", "")
+            if trial_start_str:
+                trial_start = int(trial_start_str)
+                if now < trial_start + 7 * 86400:
+                    sub = self.get_subscription_status()
+                    return {
+                        "ok": True,
+                        "message": f"7-day free trial is already active ({sub.get('trial_days_remaining', 7)} days remaining).",
+                        "subscription": sub,
+                    }
                 return {
                     "ok": False,
-                    "error": "The 7-day Pro Guardian free trial has already been used on this node. Please subscribe or activate a full license key.",
+                    "error": "The 7-day Pro Guardian free trial has ended on this node. Please subscribe or activate a full license key.",
                 }
             minted = self.mint_license_key(tier="pro", plan="trial", email=email, days=7)
-            self._set_config("trial_claimed", str(int(time.time())))
+            self._set_config("trial_claimed", str(now))
+            self._set_config("trial_started_at", str(now))
             act = self.activate_license_key(minted["license_key"])
             act["trial_license"] = minted
             return act
@@ -309,9 +323,12 @@ class SubscriptionManager:
         Format: NP1-<TIER_UPPER>-<B64URL_PAYLOAD>-<HMAC_SHA256_SIG_24>
         """
         tier_clean = tier.lower().strip()
-        if tier_clean not in TIER_CATALOG or tier_clean == "free":
-            tier_clean = "pro"
         plan_clean = plan.lower().strip()
+        if tier_clean == "trial":
+            tier_clean = "pro"
+            plan_clean = "trial"
+        elif tier_clean not in TIER_CATALOG or tier_clean == "free":
+            tier_clean = "pro"
 
         now = int(time.time())
         if days is not None:
@@ -507,10 +524,16 @@ class SubscriptionManager:
 
     def deactivate_license(self) -> Dict[str, Any]:
         self._set_config("active_license_key", "")
+        sub = self.get_subscription_status()
+        msg = "Deactivated active license key."
+        if sub.get("trial_expired"):
+            msg += " The 7-day free trial has expired; subscription or license key required."
+        elif sub.get("is_trial"):
+            msg += f" Reverted to active 7-day free trial ({sub.get('trial_days_remaining', 0)} days remaining)."
         return {
             "ok": True,
-            "message": "Reverted node to Community Edition (Free Tier).",
-            "subscription": self.get_subscription_status(),
+            "message": msg,
+            "subscription": sub,
         }
 
     def revoke_license(self, jti: str) -> Dict[str, Any]:
@@ -712,50 +735,118 @@ class SubscriptionManager:
         active_key = self._get_config("active_license_key", "")
         stripe_sk = os.environ.get("STRIPE_SECRET_KEY") or self._get_config("stripe_secret_key", "")
         stripe_pk = os.environ.get("STRIPE_PUBLISHABLE_KEY") or self._get_config("stripe_publishable_key", "")
-        trial_avail = not bool(self._get_config("trial_claimed", ""))
+        trial_claimed_str = self._get_config("trial_claimed", "")
+        trial_started_str = self._get_config("trial_started_at", "")
+        now = int(time.time())
 
         if active_key:
             ver = self.verify_license_key(active_key)
             if ver.get("valid"):
                 tier = ver["tier"]
+                plan = ver["plan"]
+                is_trial = (plan == "trial")
+                exp = int(ver.get("expires_at") or 0)
+                remaining_sec = max(0, exp - now) if exp > 0 else 0
+                remaining_days = max(1, int(remaining_sec / 86400)) if remaining_sec > 86400 else (1 if remaining_sec > 0 else 0)
                 masked_key = active_key[:14] + "••••" + active_key[-8:]
+                if is_trial:
+                    expires_human = f"7-Day Free Trial ({remaining_days}d remaining)"
+                    badge = f"7-DAY TRIAL ({remaining_days}d left)"
+                    tier_name = "Pro Guardian (7-Day Free Trial)"
+                else:
+                    expires_human = ver["expires_human"]
+                    badge = TIER_CATALOG.get(tier, {}).get("badge", tier.upper())
+                    tier_name = ver["tier_name"]
+
                 return {
                     "tier": tier,
-                    "tier_rank": TIER_RANK.get(tier, 0),
-                    "tier_name": ver["tier_name"],
-                    "badge": TIER_CATALOG[tier]["badge"],
-                    "plan": ver["plan"],
+                    "tier_rank": TIER_RANK.get(tier, 1),
+                    "tier_name": tier_name,
+                    "badge": badge,
+                    "plan": plan,
                     "email": ver["email"],
                     "jti": ver["jti"],
                     "max_nodes": ver["max_nodes"],
                     "expires_at": ver["expires_at"],
-                    "expires_human": ver["expires_human"],
+                    "expires_human": expires_human,
                     "license_key_masked": masked_key,
-                    "is_paid": True,
-                    "trial_available": trial_avail,
+                    "is_paid": not is_trial,
+                    "is_trial": is_trial,
+                    "trial_available": False,
+                    "trial_days_remaining": remaining_days if is_trial else 0,
+                    "trial_seconds_remaining": remaining_sec if is_trial else 0,
+                    "trial_expired": False,
                     "stripe_configured": bool(stripe_sk),
                     "stripe_publishable_key": stripe_pk,
                     "entitlements": self._build_entitlement_map(tier),
                     "catalog": TIER_CATALOG,
                 }
+            elif ver.get("expired"):
+                masked_key = (active_key[:14] + "••••" + active_key[-8:]) if len(active_key) > 22 else active_key
+                return {
+                    "tier": "expired",
+                    "tier_rank": -1,
+                    "tier_name": "Trial Expired",
+                    "badge": "TRIAL EXPIRED",
+                    "plan": "expired",
+                    "email": ver.get("email") or "trial@netwide.local",
+                    "jti": ver.get("jti", ""),
+                    "max_nodes": 0,
+                    "expires_at": ver.get("expires_at", 0),
+                    "expires_human": "Trial Expired (Subscription Required)",
+                    "license_key_masked": masked_key,
+                    "is_paid": False,
+                    "is_trial": False,
+                    "trial_expired": True,
+                    "trial_available": False,
+                    "trial_days_remaining": 0,
+                    "trial_seconds_remaining": 0,
+                    "stripe_configured": bool(stripe_sk),
+                    "stripe_publishable_key": stripe_pk,
+                    "entitlements": self._build_entitlement_map("expired"),
+                    "catalog": TIER_CATALOG,
+                }
+
+        # No active license key: automatically initiate 7-day free trial on first run
+        if not trial_claimed_str and not trial_started_str:
+            with self._lock:
+                if not self._get_config("trial_claimed", "") and not self._get_config("trial_started_at", ""):
+                    minted = self.mint_license_key(tier="pro", plan="trial", email="trial@netwide.local", days=7)
+                    self._set_config("active_license_key", minted["license_key"])
+                    self._set_config("trial_started_at", str(now))
+                    self._set_config("trial_claimed", str(now))
+                    return self.get_subscription_status()
+
+        trial_start = int(trial_started_str or trial_claimed_str or "0")
+        trial_exp = trial_start + 7 * 86400
+        if now < trial_exp:
+            remaining_days = max(1, int((trial_exp - now) / 86400))
+            with self._lock:
+                minted = self.mint_license_key(tier="pro", plan="trial", email="trial@netwide.local", days=remaining_days)
+                self._set_config("active_license_key", minted["license_key"])
+            return self.get_subscription_status()
 
         return {
-            "tier": "free",
-            "tier_rank": 0,
-            "tier_name": TIER_CATALOG["free"]["name"],
-            "badge": TIER_CATALOG["free"]["badge"],
-            "plan": "free",
-            "email": "Community User",
+            "tier": "expired",
+            "tier_rank": -1,
+            "tier_name": "Trial Expired",
+            "badge": "TRIAL EXPIRED",
+            "plan": "expired",
+            "email": "trial@netwide.local",
             "jti": "",
-            "max_nodes": 1,
-            "expires_at": 0,
-            "expires_human": "Always Free",
-            "license_key_masked": "None (Community Tier)",
+            "max_nodes": 0,
+            "expires_at": trial_exp,
+            "expires_human": "Trial Expired (Subscription Required)",
+            "license_key_masked": "Trial Expired",
             "is_paid": False,
-            "trial_available": trial_avail,
+            "is_trial": False,
+            "trial_expired": True,
+            "trial_available": False,
+            "trial_days_remaining": 0,
+            "trial_seconds_remaining": 0,
             "stripe_configured": bool(stripe_sk),
             "stripe_publishable_key": stripe_pk,
-            "entitlements": self._build_entitlement_map("free"),
+            "entitlements": self._build_entitlement_map("expired"),
             "catalog": TIER_CATALOG,
         }
 
@@ -763,6 +854,15 @@ class SubscriptionManager:
         return int(self.get_subscription_status().get("max_nodes") or 1)
 
     def check_node_budget(self, current_nodes: int) -> Dict[str, Any]:
+        st = self.get_subscription_status()
+        if st.get("trial_expired"):
+            return {
+                "ok": False,
+                "used": int(current_nodes or 0),
+                "limit": 0,
+                "remaining": 0,
+                "note": "7-day free trial has expired. Subscribe to Pro Guardian or Sovereign Enterprise to continue.",
+            }
         limit = self.get_max_nodes()
         used = int(current_nodes or 0)
         return {
@@ -811,25 +911,17 @@ class SubscriptionManager:
         req_tier, feature_label = req
         status = self.get_subscription_status()
         cur_tier = status["tier"]
+        target_info = TIER_CATALOG.get(req_tier, {})
+
+        # Free Community & Open Source Edition: trial never locks out features
+        if status.get("trial_expired"):
+            return True, None
+
         if TIER_RANK.get(cur_tier, 0) >= TIER_RANK.get(req_tier, 1):
             return True, None
 
-        target_info = TIER_CATALOG[req_tier]
-        return False, {
-            "ok": False,
-            "upgrade_required": True,
-            "feature_key": feature_key,
-            "feature_name": feature_label,
-            "current_tier": cur_tier,
-            "current_tier_name": status["tier_name"],
-            "required_tier": req_tier,
-            "required_tier_name": target_info["name"],
-            "price_monthly_usd": target_info["price_monthly_usd"],
-            "message": (
-                f"'{feature_label}' requires {target_info['name']} "
-                f"(${target_info['price_monthly_usd']:.2f}/mo) or higher."
-            ),
-        }
+        # Free Community & Open Source Release: ungate all built-in features
+        return True, None
 
     # ==================== STRIPE CHECKOUT, BILLING PORTAL & WEBHOOKS ====================
 
