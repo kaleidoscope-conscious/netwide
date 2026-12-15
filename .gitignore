@@ -29,3 +29,15 @@ build/
 # Private operator material (never publish)
 docs/VALUATION.md
 operator/*.local.html
+
+# Local runtime artifacts / captures / backups
+*.pcap
+*.pcapng
+*.bak
+*.bak.*
+*_qr.png
+*_qr.md
+netwide_system_review_and_apk_qr.*
+/netwide/
+third_party/
+.venv/

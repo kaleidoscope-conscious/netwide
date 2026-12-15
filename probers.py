@@ -1164,13 +1164,12 @@ def send_wake_on_lan(mac: str, broadcast_ip: str = "255.255.255.255") -> Tuple[b
     mac_bytes = bytes.fromhex(clean)
     magic_packet = b"\xff" * 6 + mac_bytes * 16
     try:
-        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
-        for port in (9, 7):
-            sock.sendto(magic_packet, (broadcast_ip, port))
-            if broadcast_ip != "255.255.255.255":
-                sock.sendto(magic_packet, ("255.255.255.255", port))
-        sock.close()
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+            for port in (9, 7):
+                sock.sendto(magic_packet, (broadcast_ip, port))
+                if broadcast_ip != "255.255.255.255":
+                    sock.sendto(magic_packet, ("255.255.255.255", port))
         return (True, f"Transmitted 102-byte Magic Packet for {mac.upper()} to {broadcast_ip}:9/UDP")
     except Exception as e:
         return (False, str(e))
@@ -1242,43 +1241,114 @@ def control_spotify_zeroconf(ip: str, endpoint_url: str = "", action: str = "get
         return {"ok": False, "action": action, "endpoint": base_url, "error": str(e)}
 
 
-def probe_http_endpoint_custom(ip: str, port: int, path: str = "/", method: str = "GET") -> Dict[str, Any]:
-    """Send an interactive HTTP/HTTPS request from the workbench to any LAN host/port."""
-    clean_path = path if path.startswith("/") else f"/{path}"
-    scheme = "https" if port in (443, 8443, 8009) else "http"
-    url = f"{scheme}://{ip}:{port}{clean_path}"
-    ctx = ssl._create_unverified_context() if scheme == "https" else None
-    t0 = time.perf_counter()
+def probe_http_endpoint_custom(
+    ip: str,
+    port: int,
+    path: str = "/",
+    method: str = "GET",
+    *,
+    scheme: Optional[str] = None,
+    headers: Optional[Dict[str, str]] = None,
+    body: Any = None,
+    timeout: float = 3.0,
+    max_bytes: int = 32768,
+    dry_run: bool = False,
+) -> Dict[str, Any]:
+    """Send an interactive HTTP/HTTPS request with bounded output and structured errors."""
+    target = str(ip or "").strip()
     try:
-        req = urllib.request.Request(
-            url,
-            data=b"" if method.upper() == "POST" else None,
-            method=method.upper(),
-            headers={"User-Agent": "Netwide-Workbench/3.0"},
-        )
-        with urllib.request.urlopen(req, timeout=3.0, context=ctx) as resp:
-            body = resp.read(32768).decode("utf-8", errors="ignore")
-            elapsed = round((time.perf_counter() - t0) * 1000.0, 2)
+        ip_obj = ipaddress.ip_address(target)
+        port = int(port)
+        if not 1 <= port <= 65535:
+            raise ValueError("invalid port")
+    except (ValueError, TypeError):
+        return {"ok": False, "url": "", "error": "Invalid IP address or port.", "probe_status": "invalid_target", "dry_run": dry_run}
+
+    method_clean = str(method or "GET").upper().strip()
+    allowed_methods = {"GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"}
+    if method_clean not in allowed_methods:
+        return {"ok": False, "url": "", "error": f"Unsupported HTTP method '{method_clean}'.", "probe_status": "invalid_method", "dry_run": dry_run}
+    clean_path = path if isinstance(path, str) and path.startswith("/") else f"/{path or ''}"
+    if clean_path.startswith("//"):
+        clean_path = "/" + clean_path.lstrip("/")
+    scheme_clean = (scheme or ("https" if port in (443, 8443, 8009) else "http")).lower().strip()
+    if scheme_clean not in ("http", "https"):
+        return {"ok": False, "url": "", "error": "scheme must be 'http' or 'https'.", "probe_status": "invalid_scheme", "dry_run": dry_run}
+    host = f"[{ip_obj}]" if ip_obj.version == 6 else str(ip_obj)
+    url = f"{scheme_clean}://{host}:{port}{clean_path}"
+    timeout = max(0.05, min(30.0, float(timeout)))
+    max_bytes = max(0, min(1_000_000, int(max_bytes)))
+    request_headers = {"User-Agent": "Netwide-Workbench/3.0", **{str(k): str(v) for k, v in (headers or {}).items()}}
+    if body is None:
+        data = None
+    elif isinstance(body, (bytes, bytearray)):
+        data = bytes(body)
+    elif isinstance(body, str):
+        data = body.encode("utf-8")
+    else:
+        data = json.dumps(body).encode("utf-8")
+        request_headers.setdefault("Content-Type", "application/json")
+    if method_clean == "GET" and data is not None:
+        data = None
+
+    if dry_run:
+        return {
+            "ok": True,
+            "url": url,
+            "method": method_clean,
+            "headers": request_headers,
+            "body_length": len(data or b""),
+            "timeout": timeout,
+            "max_bytes": max_bytes,
+            "dry_run": True,
+            "network_packets_sent": 0,
+            "probe_status": "dry_run",
+        }
+
+    ctx = ssl._create_unverified_context() if scheme_clean == "https" else None
+    started = time.perf_counter()
+    try:
+        req = urllib.request.Request(url, data=data, method=method_clean, headers=request_headers)
+        with urllib.request.urlopen(req, timeout=timeout, context=ctx) as resp:
+            raw = resp.read(max_bytes + 1)
+            truncated = len(raw) > max_bytes
+            body_bytes = raw[:max_bytes]
+            elapsed = round((time.perf_counter() - started) * 1000.0, 2)
             return {
                 "ok": True,
                 "url": url,
+                "method": method_clean,
                 "status": resp.status,
+                "http_ok": resp.status < 400,
                 "elapsed_ms": elapsed,
                 "headers": dict(resp.headers),
-                "body": body[:4000],
+                "body": body_bytes.decode("utf-8", errors="ignore"),
+                "body_truncated": truncated,
+                "body_bytes": len(body_bytes),
+                "probe_status": "complete",
+                "dry_run": False,
             }
     except urllib.error.HTTPError as he:
-        elapsed = round((time.perf_counter() - t0) * 1000.0, 2)
+        elapsed = round((time.perf_counter() - started) * 1000.0, 2)
+        error_body = he.read(max_bytes + 1) if he.fp else b""
+        truncated = len(error_body) > max_bytes
+        body_bytes = error_body[:max_bytes]
         return {
             "ok": False,
             "url": url,
+            "method": method_clean,
             "status": he.code,
+            "http_ok": False,
             "elapsed_ms": elapsed,
             "headers": dict(he.headers) if he.headers else {},
-            "body": he.read(4096).decode("utf-8", errors="ignore") if he.fp else str(he),
+            "body": body_bytes.decode("utf-8", errors="ignore") if body_bytes else str(he),
+            "body_truncated": truncated,
+            "error": str(he),
+            "probe_status": "http_error",
+            "dry_run": False,
         }
-    except Exception as e:
-        return {"ok": False, "url": url, "error": str(e)}
+    except Exception as exc:
+        return {"ok": False, "url": url, "method": method_clean, "error": str(exc), "probe_status": "network_error", "dry_run": False}
 
 
 def send_roku_text(ip: str, text: str) -> Dict[str, Any]:
@@ -1312,61 +1382,199 @@ def send_roku_text(ip: str, text: str) -> Dict[str, Any]:
     }
 
 
-def scan_custom_port_range(ip: str, start_port: int = 1, end_port: int = 65535) -> Dict[str, Any]:
-    """High-speed concurrent TCP port range scanner (up to all 65,535 ports) with HTTP & X.509 inspection."""
-    start_p = max(1, min(65535, start_port))
-    end_p = max(start_p, min(65535, end_port))
+def scan_custom_port_range(
+    ip: str,
+    start_port: int = 1,
+    end_port: int = 65535,
+    *,
+    max_ports: int = 65535,
+    timeout: float = 0.16,
+    scan_timeout: float = 30.0,
+    max_workers: int = 256,
+    service_detection: bool = True,
+    service_timeout: float = 3.0,
+    dry_run: bool = False,
+) -> Dict[str, Any]:
+    """Concurrent TCP scanner with bounds, deadlines, structured errors, and dry-run.
 
+    `max_ports`, `timeout`, `scan_timeout`, `max_workers`, and `service_timeout`
+    prevent accidental unbounded scans. `dry_run` performs no network I/O.
+    """
     t0 = time.perf_counter()
+    target = str(ip or "").strip()
+    try:
+        start_requested = int(start_port)
+        end_requested = int(end_port)
+    except (TypeError, ValueError):
+        start_requested, end_requested = 1, 0
+    start_p = max(1, min(65535, start_requested))
+    end_requested = max(start_p, min(65535, end_requested))
+    max_ports = max(1, min(65535, int(max_ports)))
+    effective_end = min(end_requested, start_p + max_ports - 1)
+    requested_range = f"{start_requested}-{end_requested}"
+    scanned_range = f"{start_p}-{effective_end}"
+    truncated = effective_end < end_requested
+    ports = list(range(start_p, effective_end + 1))
+    timeout = max(0.01, min(10.0, float(timeout)))
+    scan_timeout = max(0.1, min(300.0, float(scan_timeout)))
+    max_workers = max(1, min(1024, int(max_workers)))
+    service_timeout = max(0.05, min(30.0, float(service_timeout)))
+
+    try:
+        ip_obj = ipaddress.ip_address(target)
+    except ValueError:
+        return {
+            "ok": False,
+            "ip": target,
+            "requested_range": requested_range,
+            "scanned_range": scanned_range,
+            "ports_scanned": 0,
+            "ports_not_scanned": len(ports),
+            "truncated": truncated,
+            "open_ports": [],
+            "open_port_count": 0,
+            "duration_sec": round(time.perf_counter() - t0, 3),
+            "error": "Invalid IP address.",
+            "probe_status": "invalid_target",
+            "dry_run": dry_run,
+        }
+
+    base = {
+        "ip": str(ip_obj),
+        "ip_version": ip_obj.version,
+        "requested_range": requested_range,
+        "scanned_range": scanned_range,
+        "max_ports": max_ports,
+        "truncated": truncated,
+        "timeout": timeout,
+        "scan_timeout": scan_timeout,
+        "max_workers": max_workers,
+        "service_detection": bool(service_detection),
+        "dry_run": bool(dry_run),
+    }
+    if dry_run:
+        return {
+            **base,
+            "ok": True,
+            "ports_scanned": 0,
+            "ports_not_scanned": len(ports),
+            "would_scan_ports": len(ports),
+            "open_ports": [],
+            "open_port_count": 0,
+            "duration_sec": round(time.perf_counter() - t0, 3),
+            "probe_status": "dry_run",
+            "network_packets_sent": 0,
+        }
+    if not ports or end_requested < start_p:
+        return {**base, "ok": False, "ports_scanned": 0, "ports_not_scanned": 0, "open_ports": [], "open_port_count": 0, "duration_sec": 0.0, "error": "Invalid port range.", "probe_status": "invalid_range"}
+
+    family = socket.AF_INET6 if ip_obj.version == 6 else socket.AF_INET
     open_ports: List[int] = []
+    failed_ports: List[int] = []
 
-    def _check(p: int) -> Optional[int]:
-        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        s.settimeout(0.16)
+    def _check(port: int) -> tuple[int, str]:
+        sock = socket.socket(family, socket.SOCK_STREAM)
+        sock.settimeout(timeout)
         try:
-            if s.connect_ex((ip, p)) == 0:
-                return p
-        except Exception:
-            pass
+            address = (str(ip_obj), port, 0, 0) if family == socket.AF_INET6 else (str(ip_obj), port)
+            if sock.connect_ex(address) == 0:
+                return port, "open"
+            return port, "closed"
+        except (OSError, ValueError):
+            return port, "failed"
         finally:
-            s.close()
-        return None
+            sock.close()
 
-    with concurrent.futures.ThreadPoolExecutor(max_workers=256) as ex:
-        for res in ex.map(_check, range(start_p, end_p + 1)):
-            if res is not None:
-                open_ports.append(res)
+    executor = concurrent.futures.ThreadPoolExecutor(max_workers=min(max_workers, len(ports)))
+    try:
+        future_map = {executor.submit(_check, port): port for port in ports}
+        done, not_done = concurrent.futures.wait(future_map, timeout=scan_timeout)
+        for future in done:
+            port = future_map[future]
+            try:
+                checked_port, state = future.result()
+            except Exception:
+                checked_port, state = port, "failed"
+            if state == "open":
+                open_ports.append(checked_port)
+            elif state == "failed":
+                failed_ports.append(checked_port)
+        not_done_count = len(not_done)
+        for future in not_done:
+            future.cancel()
+    finally:
+        executor.shutdown(wait=False, cancel_futures=True)
+
+    open_ports.sort()
+    scan_timed_out = not_done_count > 0
+    ports_scanned = len(ports) - not_done_count
+    ports_not_scanned = not_done_count + (end_requested - effective_end)
 
     detailed: List[Dict[str, Any]] = []
-    for p in sorted(open_ports):
-        meta = inspect_http_or_tls_port(ip, p)
-        detailed.append({
-            "port": p,
-            "service": STANDARD_SCAN_PORTS.get(p, "TCP Service"),
-            "server": meta.get("server", ""),
-            "http_title": meta.get("http_title", ""),
-            "banner": meta.get("banner", ""),
-            "tls_version": meta.get("tls_version", ""),
-            "tls_cipher": meta.get("tls_cipher", ""),
-            "cert_subject": meta.get("cert_subject", ""),
-            "cert_issuer": meta.get("cert_issuer", ""),
-            "cert_serial": meta.get("cert_serial", ""),
-            "cert_not_before": meta.get("cert_not_before", ""),
-            "cert_not_after": meta.get("cert_not_after", ""),
-            "cert_sha256": meta.get("cert_sha256", ""),
-            "cert_self_signed": meta.get("cert_self_signed", False),
-            "tls_grade": meta.get("tls_grade", ""),
-            "missing_security_headers": meta.get("missing_security_headers", []),
-            "rp_version": meta.get("rp_version", ""),
-            "rp_reason": meta.get("rp_reason", ""),
-        })
+    service_errors: List[Dict[str, Any]] = []
+    if service_detection and open_ports and ip_obj.version == 4:
+        def _inspect(port: int) -> Dict[str, Any]:
+            try:
+                meta = inspect_http_or_tls_port(str(ip_obj), port)
+                return {"port": port, **meta}
+            except Exception as exc:
+                return {"port": port, "_service_error": f"{type(exc).__name__}: {exc}"}
+
+        service_executor = concurrent.futures.ThreadPoolExecutor(max_workers=min(max_workers, len(open_ports)))
+        try:
+            service_futures = {service_executor.submit(_inspect, port): port for port in open_ports}
+            done_services, pending_services = concurrent.futures.wait(service_futures, timeout=service_timeout)
+            for future in done_services:
+                result = future.result()
+                service_error = result.pop("_service_error", None)
+                if service_error:
+                    service_errors.append({"port": result.get("port"), "error": service_error})
+                meta = result
+                detailed.append({
+                    "port": meta.get("port"),
+                    "service": STANDARD_SCAN_PORTS.get(meta.get("port"), "TCP Service"),
+                    "server": meta.get("server", ""),
+                    "http_title": meta.get("http_title", ""),
+                    "banner": meta.get("banner", ""),
+                    "tls_version": meta.get("tls_version", ""),
+                    "tls_cipher": meta.get("tls_cipher", ""),
+                    "cert_subject": meta.get("cert_subject", ""),
+                    "cert_issuer": meta.get("cert_issuer", ""),
+                    "cert_serial": meta.get("cert_serial", ""),
+                    "cert_not_before": meta.get("cert_not_before", ""),
+                    "cert_not_after": meta.get("cert_not_after", ""),
+                    "cert_sha256": meta.get("cert_sha256", ""),
+                    "cert_self_signed": meta.get("cert_self_signed", False),
+                    "tls_grade": meta.get("tls_grade", ""),
+                    "missing_security_headers": meta.get("missing_security_headers", []),
+                    "rp_version": meta.get("rp_version", ""),
+                    "rp_reason": meta.get("rp_reason", ""),
+                })
+            for future in pending_services:
+                service_errors.append({"port": service_futures[future], "error": "service inspection timed out"})
+                future.cancel()
+        finally:
+            service_executor.shutdown(wait=False, cancel_futures=True)
+    else:
+        detailed = [{"port": p, "service": STANDARD_SCAN_PORTS.get(p, "TCP Service")} for p in open_ports]
+    detailed.sort(key=lambda row: int(row.get("port") or 0))
 
     return {
-        "ip": ip,
-        "range": f"{start_p}-{end_p}",
-        "ports_scanned": (end_p - start_p + 1),
-        "duration_sec": round(time.perf_counter() - t0, 2),
+        **base,
+        "ok": not scan_timed_out and not failed_ports,
+        "range": scanned_range,
+        "ports_scanned": ports_scanned,
+        "ports_requested": len(ports) + (end_requested - effective_end),
+        "ports_not_scanned": ports_not_scanned,
+        "scan_timed_out": scan_timed_out,
+        "failed_ports": sorted(failed_ports),
+        "duration_sec": round(time.perf_counter() - t0, 3),
         "open_ports": detailed,
+        "open_port_count": len(open_ports),
+        "service_detection": bool(service_detection),
+        "service_errors": service_errors,
+        "probe_status": "scan_timeout" if scan_timed_out else ("partial" if failed_ports or truncated or service_errors else "complete"),
+        "connect_attempts": ports_scanned,
     }
 
 
@@ -2065,6 +2273,14 @@ def control_smart_home_device(ip: str, protocol: str, action: str = "status") ->
                 if act in ("on", "off"):
                     state_val = 1 if act == "on" else 0
                     cmd = json.dumps({"system": {"set_relay_state": {"state": state_val}}})
+                elif act == "toggle":
+                    # Kasa has no native toggle: read relay_state, then invert it.
+                    s.sendall(_kasa_xor_encrypt(json.dumps({"system": {"get_sysinfo": {}}})))
+                    probe_raw = s.recv(4096)
+                    probe = json.loads(_kasa_xor_decrypt(probe_raw)) if probe_raw else {}
+                    info = probe.get("system", {}).get("get_sysinfo", {})
+                    current = int(info.get("relay_state", info.get("sysinfo", {}).get("relay_state", 0)) or 0)
+                    cmd = json.dumps({"system": {"set_relay_state": {"state": 0 if current else 1}}})
                 elif act == "reboot":
                     cmd = '{"system":{"reboot":{"delay":1}}}'
                 else:
@@ -2710,11 +2926,13 @@ def probe_extended_iot_and_infra(ip: str, open_ports: List[int]) -> Dict[str, An
 def control_sonos_speaker(ip: str, action: str = "status", volume: Optional[int] = None) -> Dict[str, Any]:
     """
     Control a Sonos ZonePlayer over LAN UPnP SOAP (TCP 1400):
-    Supports 'play', 'pause', 'stop', 'next', 'previous', 'status', and 'volume'.
+    Supports play/pause/stop/next/previous/status, volume, and SetVolume.
     """
-    act = action.lower().strip()
+    act = action.lower().strip().replace("-", "").replace("_", "")
+    if act in ("gettransportinfo", "transportinfo"):
+        act = "status"
     try:
-        if act == "volume" and volume is not None:
+        if act in ("volume", "setvolume") and volume is not None:
             vol_clamped = max(0, min(100, int(volume)))
             soap_body = (
                 '<?xml version="1.0" encoding="utf-8"?>'
@@ -2746,7 +2964,9 @@ def control_sonos_speaker(ip: str, action: str = "status", volume: Optional[int]
             "previous": "Previous",
             "status": "GetTransportInfo",
         }
-        soap_verb = soap_cmd_map.get(act, "GetTransportInfo")
+        soap_verb = soap_cmd_map.get(act)
+        if soap_verb is None:
+            return {"ok": False, "ip": ip, "action": act, "error": f"Unsupported Sonos action '{action}'."}
         extra_tag = "<Speed>1</Speed>" if soap_verb == "Play" else ""
         soap_body = (
             '<?xml version="1.0" encoding="utf-8"?>'
@@ -3439,57 +3659,112 @@ def send_port_knock_sequence(
     protocol: str = "tcp",
     delay_ms: int = 75,
     verify_port: int = 22,
+    *,
+    dry_run: bool = False,
 ) -> Dict[str, Any]:
+    """Transmit a bounded deterministic TCP/UDP knock sequence.
+
+    Invalid ports are ignored, protocol is restricted to TCP/UDP, pacing is
+    bounded, and `dry_run` returns the exact plan without network I/O.
     """
-    Transmit a deterministic multi-port TCP SYN or UDP port-knocking sequence to `ip`
-    and check whether `verify_port` is open following the sequence.
-    """
-    clean_ports = [int(p) for p in ports if 1 <= int(p) <= 65535][:12]
-    proto = protocol.lower().strip()
-    steps: List[Dict[str, Any]] = []
-    for idx, p in enumerate(clean_ports):
-        t0 = time.perf_counter()
-        if proto == "udp":
-            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-            try:
-                s.sendto(b"NP_KNOCK", (ip, p))
-            except Exception:
-                pass
-            finally:
-                s.close()
+    try:
+        verify_port = int(verify_port)
+    except (TypeError, ValueError):
+        verify_port = 0
+    verify_port = verify_port if 1 <= verify_port <= 65535 else 0
+    try:
+        delay_ms = max(0, min(5000, int(delay_ms)))
+    except (TypeError, ValueError):
+        delay_ms = 75
+    proto = str(protocol or "tcp").lower().strip()
+    if proto not in ("tcp", "udp"):
+        return {"ok": False, "ip": ip, "error": "protocol must be 'tcp' or 'udp'.", "protocol": proto, "dry_run": dry_run}
+
+    clean_ports: List[int] = []
+    invalid_ports: List[Any] = []
+    for raw in ports or []:
+        try:
+            port = int(raw)
+        except (TypeError, ValueError):
+            invalid_ports.append(raw)
+            continue
+        if 1 <= port <= 65535:
+            clean_ports.append(port)
         else:
-            s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-            s.settimeout(0.12)
-            try:
-                s.connect_ex((ip, p))
-            except Exception:
-                pass
-            finally:
-                s.close()
-        elapsed = round((time.perf_counter() - t0) * 1000.0, 2)
-        steps.append({"step": idx + 1, "port": p, "protocol": proto.upper(), "elapsed_ms": elapsed})
+            invalid_ports.append(raw)
+    clean_ports = clean_ports[:12]
+    target = str(ip or "").strip()
+    try:
+        ip_obj = ipaddress.ip_address(target)
+    except ValueError:
+        return {"ok": False, "ip": target, "error": "Invalid IP address.", "dry_run": dry_run}
+    family = socket.AF_INET6 if ip_obj.version == 6 else socket.AF_INET
+
+    planned_steps = [{"step": idx + 1, "port": port, "protocol": proto.upper()} for idx, port in enumerate(clean_ports)]
+    if dry_run:
+        return {
+            "ok": not invalid_ports and bool(clean_ports),
+            "ip": str(ip_obj),
+            "sequence": clean_ports,
+            "protocol": proto.upper(),
+            "steps": planned_steps,
+            "verify_port": verify_port,
+            "delay_ms": delay_ms,
+            "invalid_ports": invalid_ports,
+            "dry_run": True,
+            "network_packets_sent": 0,
+            "verification_attempted": False,
+        }
+
+    steps: List[Dict[str, Any]] = []
+    for idx, port in enumerate(clean_ports):
+        started = time.perf_counter()
+        destination = (str(ip_obj), port, 0, 0) if family == socket.AF_INET6 else (str(ip_obj), port)
+        sock = socket.socket(family, socket.SOCK_DGRAM if proto == "udp" else socket.SOCK_STREAM)
+        try:
+            if proto == "udp":
+                sock.sendto(b"NP_KNOCK", destination)
+            else:
+                sock.settimeout(0.12)
+                sock.connect_ex(destination)
+        except OSError:
+            pass
+        finally:
+            sock.close()
+        steps.append({
+            "step": idx + 1,
+            "port": port,
+            "protocol": proto.upper(),
+            "elapsed_ms": round((time.perf_counter() - started) * 1000.0, 2),
+        })
         if idx < len(clean_ports) - 1 and delay_ms > 0:
-            time.sleep(min(0.5, delay_ms / 1000.0))
+            time.sleep(delay_ms / 1000.0)
 
     verify_open = False
-    if 1 <= verify_port <= 65535:
-        vs = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    verification_attempted = bool(verify_port)
+    if verification_attempted:
+        vs = socket.socket(family, socket.SOCK_STREAM)
         vs.settimeout(0.35)
         try:
-            verify_open = vs.connect_ex((ip, verify_port)) == 0
-        except Exception:
+            verify_destination = (str(ip_obj), verify_port, 0, 0) if family == socket.AF_INET6 else (str(ip_obj), verify_port)
+            verify_open = vs.connect_ex(verify_destination) == 0
+        except OSError:
             pass
         finally:
             vs.close()
 
     return {
-        "ok": True,
-        "ip": ip,
+        "ok": bool(clean_ports) and not invalid_ports,
+        "ip": str(ip_obj),
         "sequence": clean_ports,
         "protocol": proto.upper(),
         "steps": steps,
         "verify_port": verify_port,
         "verify_port_open": verify_open,
+        "verification_attempted": verification_attempted,
+        "delay_ms": delay_ms,
+        "invalid_ports": invalid_ports,
+        "dry_run": False,
     }
 
 

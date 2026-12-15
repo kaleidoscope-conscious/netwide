@@ -54,8 +54,16 @@ def audit_payload(payload: Dict[str, Any], rules: List[Dict[str, Any]]) -> List[
         text = str(payload).lower()
     for r in rules:
         try:
-            if re.search(str(r.get("match") or ""), text, re.IGNORECASE):
-                hits.append({"rule_id": r.get("id"), "title": r.get("title"), "severity": r.get("severity")})
-        except re.error:
+            # Support both API DSL rules and persisted detection_rules rows.
+            pattern = str(r.get("match") if r.get("match") is not None else r.get("match_regex") or "")
+            if not pattern or not re.search(pattern, text, re.IGNORECASE):
+                continue
+            hits.append({
+                "rule_id": r.get("id") or r.get("rule_id"),
+                "title": r.get("title"),
+                "severity": r.get("severity"),
+                "action": r.get("action"),
+            })
+        except (re.error, TypeError, ValueError):
             continue
     return hits

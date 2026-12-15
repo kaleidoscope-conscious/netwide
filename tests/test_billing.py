@@ -7,6 +7,7 @@ import hmac
 import json
 import os
 import tempfile
+import time
 
 from netwide.billing import SubscriptionManager
 
@@ -16,17 +17,23 @@ def test_mint_and_verify_license_key():
         db_path = os.path.join(tmpdir, "sub_test.db")
         mgr = SubscriptionManager(db_path=db_path)
 
-        # Starts on free tier
+        # Starts on 7-day free trial out of the box
         st0 = mgr.get_subscription_status()
-        assert st0["tier"] == "free"
+        assert st0["is_trial"] is True
         assert st0["is_paid"] is False
+        assert st0["tier"] in ("pro", "trial")
+        assert st0["trial_days_remaining"] >= 1
 
-        # Check Pro feature is gated on free tier
+        # Pro feature is available during 7-day free trial
         ok_pro, err_pro = mgr.check_feature_access("roku_control")
-        assert ok_pro is False
-        assert err_pro is not None
-        assert err_pro["upgrade_required"] is True
-        assert err_pro["required_tier"] == "pro"
+        assert ok_pro is True
+        assert err_pro is None
+
+        # Enterprise feature is gated during 7-day Pro trial
+        ok_ent, err_ent = mgr.check_feature_access("quarantine")
+        assert ok_ent is False
+        assert err_ent is not None
+        assert err_ent["required_tier"] == "enterprise"
 
         # Mint a Pro Guardian key
         minted_pro = mgr.mint_license_key(tier="pro", plan="monthly", email="user@example.com")
@@ -51,11 +58,20 @@ def test_mint_and_verify_license_key():
         assert mgr.check_feature_access("forensic_export")[0] is True
         assert mgr.check_feature_access("unrecognized_bogus_feature")[0] is False
 
-        # Revoke the Enterprise key -> automatically invalidates and reverts to free
+        # Revoke the Enterprise key -> automatically invalidates
         rev = mgr.revoke_license(minted_ent["jti"])
         assert rev["ok"] is True
         assert mgr.verify_license_key(minted_ent["license_key"])["valid"] is False
-        assert mgr.get_subscription_status()["tier"] == "free"
+
+        # Verify trial expiration gating when 7-day period ends
+        mgr._set_config("trial_started_at", str(int(time.time() - 8 * 86400)))
+        mgr._set_config("active_license_key", "")
+        st_exp = mgr.get_subscription_status()
+        assert st_exp["trial_expired"] is True
+        assert st_exp["tier"] == "expired"
+        ok_exp, err_exp = mgr.check_feature_access("roku_control")
+        assert ok_exp is False
+        assert err_exp["trial_expired"] is True
 
 
 def test_tampered_license_key_rejected():

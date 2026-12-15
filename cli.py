@@ -16,7 +16,7 @@ import argparse
 import os
 import sys
 import time
-from typing import List
+from typing import Any, Dict, List
 
 _parent = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if _parent not in sys.path:
@@ -151,14 +151,34 @@ def cmd_wifi() -> None:
     console.print(tbl)
     ch_rec = wifi.get("channel_recommendations", {})
     if ch_rec:
+        b24_ch = ch_rec.get("recommended_24ghz_channel") or ch_rec.get("best_24ghz_channel")
+        b5_ch = ch_rec.get("recommended_5ghz_channel") or ch_rec.get("best_5ghz_channel")
+        # support legacy/alternate shape
         b24 = ch_rec.get("band_24ghz", {})
         b5 = ch_rec.get("band_5ghz", {})
+        if b24_ch is None:
+            b24_ch = b24.get("recommended_channel")
+        if b5_ch is None:
+            b5_ch = b5.get("recommended_channel")
+        def _score(ch, entries):
+            for e in (entries or []):
+                if e.get("channel") == ch:
+                    return e.get("interference_score", e.get("congestion_score"))
+            return None
+        b24_score = _score(b24_ch, ch_rec.get("non_overlapping_24ghz")) if b24_ch is not None else b24.get("congestion_score")
+        b5_score = _score(b5_ch, ch_rec.get("channels_5ghz")) if b5_ch is not None else b5.get("congestion_score")
+        b24_aps = next((e.get("co_channel_aps") for e in (ch_rec.get("non_overlapping_24ghz") or []) if e.get("channel") == b24_ch), None)
+        b5_aps = next((e.get("co_channel_aps") for e in (ch_rec.get("channels_5ghz") or []) if e.get("channel") == b5_ch), None)
+        advisory = ch_rec.get("advisory") or ""
+        b24_rationale = b24.get("rationale") or (f"co-channel APs {b24_aps}, interference score {b24_score}" if b24_aps is not None else "")
+        b5_rationale = b5.get("rationale") or (f"co-channel APs {b5_aps}, interference score {b5_score}" if b5_aps is not None else "")
         console.print(
             Panel(
-                f"[bold emerald]2.4 GHz Optimal Channel:[/bold emerald] Ch [bold]{b24.get('recommended_channel')}[/bold] "
-                f"(Congestion {b24.get('congestion_score')}%) — {b24.get('rationale', '')}\n"
-                f"[bold cyan]5 GHz Optimal Channel:[/bold cyan]   Ch [bold]{b5.get('recommended_channel')}[/bold] "
-                f"(Congestion {b5.get('congestion_score')}%) — {b5.get('rationale', '')}",
+                f"[bold green]2.4 GHz Optimal Channel:[/bold green] Ch [bold]{b24_ch if b24_ch is not None else '—'}[/bold] "
+                f"(Interference {b24_score if b24_score is not None else 'n/a'}) — {b24_rationale}\n"
+                f"[bold cyan]5 GHz Optimal Channel:[/bold cyan]   Ch [bold]{b5_ch if b5_ch is not None else '—'}[/bold] "
+                f"(Interference {b5_score if b5_score is not None else 'n/a'}) — {b5_rationale}"
+                + (f"\n[dim]{advisory}[/dim]" if advisory else ""),
                 title="802.11 RF Spectral Interference & Channel Optimizer",
                 border_style="cyan",
             )
@@ -194,19 +214,54 @@ def cmd_speedtest() -> None:
     )
 
 
+def _dedupe_devices_for_report(devices: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Collapse duplicate device rows (same IP+MAC/device_key) to reduce audit noise."""
+    seen = set()
+    out: List[Dict[str, Any]] = []
+    for d in devices:
+        key = (
+            str(d.get("device_key") or "").upper(),
+            str(d.get("ip") or ""),
+            str(d.get("mac") or "").upper(),
+        )
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(d)
+    return out
+
+
+def _summarize_findings(devices: List[Dict[str, Any]]) -> Dict[str, Any]:
+    total = 0
+    unique = {}
+    for d in devices:
+        for f in (d.get("security_findings") or []):
+            total += 1
+            k = (f.get("severity"), f.get("title"), d.get("mac") or d.get("ip"))
+            unique[k] = unique.get(k, 0) + 1
+    by_sev: Dict[str, int] = {}
+    for (sev, _title, _dev), _n in unique.items():
+        by_sev[str(sev)] = by_sev.get(str(sev), 0) + 1
+    return {"total_rows": total, "unique_findings": len(unique), "by_severity": by_sev, "duplicates_collapsed": max(0, total - len(unique))}
+
+
 def cmd_audit() -> None:
     net = detect_active_interface()
     profiles = run_full_network_scan(net)
     devices = net_db.sync_scan_results(profiles)
+    devices = _dedupe_devices_for_report(devices)
     wifi = wireless_engine.scan_wifi_spectrum(trigger_rescan=False, lan_devices=devices)
     threats = audit_network_threats(devices, wifi, net.ssid)
     posture = compute_network_security_posture(devices, threats, wifi)
+    fsum = _summarize_findings(devices)
 
     p_lines = [
         f"[bold bright_white]Subnet Security Score:[/bold bright_white] [bold green]{posture['score']}/100 (Grade {posture['grade']})[/bold green] "
         f"• Evaluated Hosts: [bold]{posture['online_hosts_evaluated']}[/bold] "
         f"• Critical Threats: [bold red]{posture['critical_threat_count']}[/bold red] "
-        f"• High Threats: [bold yellow]{posture['high_threat_count']}[/bold yellow]"
+        f"• High Threats: [bold yellow]{posture['high_threat_count']}[/bold yellow]",
+        f"[bold]Findings:[/bold] {fsum['unique_findings']} unique ({fsum['total_rows']} total rows, {fsum['duplicates_collapsed']} duplicates collapsed) "
+        f"• By severity: {', '.join(f'{k}={v}' for k, v in sorted(fsum['by_severity'].items())) or 'none'}",
     ]
     for _, p_info in posture.get("pillars", {}).items():
         p_lines.append(f"  • {p_info['label']}: [bold cyan]{p_info['score']}/{p_info['max']}[/bold cyan]")
@@ -231,7 +286,18 @@ def cmd_audit() -> None:
         if dns_i and (dns_i.get("dns_active") or dns_i.get("dot_port_853_open")):
             smb_parts.append(f"DNS: {dns_i.get('security_grade')} (AD={dns_i.get('dnssec_validated')})")
         smb_str = "\n".join(smb_parts) if smb_parts else "—"
-        f_str = "\n".join(f"[{f.get('severity')}] {f.get('title')}" for f in (d.get("security_findings") or [])[:3])
+        # dedupe findings per device for display
+        seen_f = set()
+        findings = []
+        for f in (d.get("security_findings") or []):
+            fk = (f.get("severity"), f.get("title"))
+            if fk in seen_f:
+                continue
+            seen_f.add(fk)
+            findings.append(f)
+        f_str = "\n".join(f"[{f.get('severity')}] {f.get('title')}" for f in findings[:4])
+        if len(findings) > 4:
+            f_str += f"\n[dim]+{len(findings)-4} more[/dim]"
         tbl.add_row(
             f"{d['ip']}\n[dim]{d.get('display_name', '')[:32]}[/dim]",
             str(d.get("risk_score", 0)),
@@ -293,8 +359,28 @@ def cmd_domain(target: str) -> None:
     )
 
 
+def _socket_risk_note(sock: Dict[str, Any]) -> str:
+    if not sock.get("lan_exposed"):
+        return ""
+    port = int(sock.get("port") or 0)
+    proc = str(sock.get("process") or "")
+    # common local-admin services that are often intentionally exposed
+    if port in (22,):
+        return "SSH exposed to LAN; ensure key-only auth and firewall as needed."
+    if port in (80, 443):
+        return "Web service exposed to LAN; verify auth/TLS and intended bind."
+    if port in (5353,):
+        return "mDNS exposed; normal for discovery but confirms LAN visibility."
+    if port in (8765, 8790) or "netwide" in proc.lower():
+        return "Netwide/control surface exposed; bind to 127.0.0.1 unless remote access is explicitly required."
+    if port in (1337,):
+        return "Unknown/custom service exposed; confirm owner and restrict bind/firewall."
+    return "LAN-exposed listener; confirm it is intentional and restrict to localhost if not."
+
+
 def cmd_sockets() -> None:
     res = audit_local_workstation_sockets()
+    exposed = [s for s in res.get("listening_sockets", []) if s.get("lan_exposed")]
     console.print(
         Panel(
             f"[bold cyan]Listening Daemons:[/bold cyan] [bold white]{res.get('listening_count')}[/bold white]  •  "
@@ -309,14 +395,25 @@ def cmd_sockets() -> None:
     tbl.add_column("Bind Address : Port", style="bold white")
     tbl.add_column("Process / PID", style="bold green")
     tbl.add_column("Scope", style="yellow")
-    for s in res.get("listening_sockets", [])[:35]:
+    tbl.add_column("Risk / Remediation", style="red")
+    for s in res.get("listening_sockets", [])[:45]:
         tbl.add_row(
             s.get("proto", ""),
             f"{s.get('bind_address')}:{s.get('port')}",
             f"{s.get('process')} ({s.get('pid') or 'kernel'})",
             "[bold red]LAN-Exposed[/bold red]" if s.get("lan_exposed") else "[dim]Loopback[/dim]",
+            _socket_risk_note(s) if s.get("lan_exposed") else "",
         )
     console.print(tbl)
+    if exposed:
+        console.print(Panel(
+            "\n".join(
+                f"- {s.get('proto')} {s.get('bind_address')}:{s.get('port')} ({s.get('process')} pid={s.get('pid') or 'kernel'}): {_socket_risk_note(s)}"
+                for s in exposed[:20]
+            ),
+            title="LAN Exposure Remediation (review/confirm intent)",
+            border_style="red",
+        ))
 
 
 def cmd_cidr(cidr_str: str) -> None:
@@ -338,6 +435,45 @@ def cmd_cidr(cidr_str: str) -> None:
             border_style="green",
         )
     )
+
+
+def cmd_doctor() -> None:
+    import shutil, sqlite3
+    rows = []
+    def add(name, ok, detail):
+        rows.append((name, ok, detail))
+    add("python", True, sys.version.split()[0])
+    add("netwide module", True, __file__)
+    db_path = os.environ.get("NETWIDE_DB_PATH") or getattr(net_db, "db_path", None) or ""
+    add("db_path", bool(db_path), str(db_path))
+    if db_path:
+        add("db_exists", os.path.exists(db_path), f"size={os.path.getsize(db_path) if os.path.exists(db_path) else 0}")
+        try:
+            conn = sqlite3.connect(db_path)
+            n = conn.execute("select count(*) from devices").fetchone()[0]
+            conn.close()
+            add("db_readable", True, f"devices={n}")
+        except Exception as e:
+            add("db_readable", False, str(e))
+    for tool in ("ip","ss","nmcli","nmap","tshark","tcpdump"):
+        p = shutil.which(tool)
+        add(f"tool:{tool}", bool(p), p or "missing (optional)")
+    # service / bind hints
+    add("guardian_service_file", os.path.exists(os.path.expanduser('~/.config/systemd/user/netwide-guardian.service')), os.path.expanduser('~/.config/systemd/user/netwide-guardian.service'))
+    # duplicate db check / canonical path
+    candidates = [os.path.expanduser("~/netwide_intel.db"), os.path.expanduser("~/netwide/netwide_intel.db"), os.path.expanduser("~/netwide/netwide/netwide_intel.db")]
+    found = [c for c in candidates if os.path.exists(c)]
+    canonical = os.path.expanduser("~/netwide/netwide/netwide_intel.db")
+    add("db_canonical_expected", os.path.abspath(str(db_path)) == os.path.abspath(canonical), f"expected={canonical}")
+    add("db_duplicates", len(found) <= 1, f"found={found}")
+    add("netwide_allow_loopback_admin", os.environ.get('NETWIDE_ALLOW_LOOPBACK_ADMIN','').strip().lower() in ('1','true','yes'), os.environ.get('NETWIDE_ALLOW_LOOPBACK_ADMIN','unset'))
+    tbl = Table(title="NETWIDE Doctor", show_lines=True, header_style="bold cyan")
+    tbl.add_column("Check", style="bold white")
+    tbl.add_column("Status")
+    tbl.add_column("Detail", style="dim")
+    for name, ok, detail in rows:
+        tbl.add_row(name, "[green]OK[/green]" if ok else "[yellow]WARN[/yellow]", str(detail))
+    console.print(tbl)
 
 
 def cmd_graph() -> None:
@@ -644,6 +780,7 @@ def main(argv: List[str] | None = None) -> None:
     p_dom.add_argument("target", help="Target domain, URL, or IP address (e.g., cloudflare.com)")
 
     sub.add_parser("sockets", help="Audit local workstation listening ports, owning PIDs, and established connections")
+    sub.add_parser("doctor", help="Self-check dependencies, DB path, and local configuration")
 
     p_cidr = sub.add_parser("cidr", help="Calculate IPv4/IPv6 CIDR subnet boundaries, wildcard masks, and usable hosts")
     p_cidr.add_argument("cidr", nargs="?", default="192.168.12.0/24", help="CIDR block or IP/mask (default 192.168.12.0/24)")
@@ -701,7 +838,7 @@ def main(argv: List[str] | None = None) -> None:
         nargs="?",
         help="License action",
     )
-    p_lic.add_argument("--tier", default="enterprise", choices=["free", "pro", "enterprise"], help="Subscription tier to mint")
+    p_lic.add_argument("--tier", default="enterprise", choices=["trial", "pro", "enterprise", "free"], help="Subscription tier to mint")
     p_lic.add_argument("--plan", default="lifetime", choices=["monthly", "annual", "lifetime", "trial"], help="Billing cycle")
     p_lic.add_argument("--email", default="founder@netwide.local", help="Subscriber email or organization")
     p_lic.add_argument("--session", default="", help="Stripe Checkout Session ID (cs_live_...) for checkout/verify")
@@ -760,6 +897,8 @@ def _dispatch_cli(parser, cmd: str, args) -> None:
         cmd_domain(args.target)
     elif cmd == "sockets":
         cmd_sockets()
+    elif cmd == "doctor":
+        cmd_doctor()
     elif cmd == "cidr":
         cmd_cidr(args.cidr)
     elif cmd == "wol":
@@ -823,11 +962,13 @@ def _dispatch_cli(parser, cmd: str, args) -> None:
     elif cmd == "serve":
         host = getattr(args, "host", "0.0.0.0")
         port = getattr(args, "port", 8765)
+        lan_line = f"Bind URL:   [bold cyan]http://{host}:{port}[/bold cyan]" if host not in ("127.0.0.1", "localhost", "::1") else "Bind:       [bold green]127.0.0.1 only (localhost-only)[/bold green]"
+        warn = "\n[bold yellow]Warning:[/bold yellow] non-loopback bind exposes admin/API surface; set auth/reverse-proxy before exposing." if host not in ("127.0.0.1", "localhost", "::1") else ""
         console.print(
             Panel(
                 f"[bold green]Launching NETWIDE Web Command Center[/bold green]\n"
                 f"Local URL:  [bold cyan]http://localhost:{port}[/bold cyan]\n"
-                f"LAN URL:    [bold cyan]http://192.168.12.225:{port}[/bold cyan]",
+                f"{lan_line}{warn}",
                 border_style="cyan",
             )
         )

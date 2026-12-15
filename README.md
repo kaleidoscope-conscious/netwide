@@ -73,7 +73,7 @@ Licenses are **Ed25519-signed** (public key ships with the app, private key neve
 
 | Tier | Pricing | Buy now | Included |
 | :--- | :--- | :--- | :--- |
-| **Community Edition (`free`)** | **$0 / forever** | — | ARP/IPv6 discovery, 47K+ IEEE OUI lookup, latency sparklines, Ping Burst, Wake-on-LAN, CIDR calculator |
+| **7-Day Free Trial (`trial`)** | **$0 / 7 days** | — | Full access to Pro Guardian: 10-Stage Hidden De-Cloaker, RF Geiger finder, 24h heatmap, smart-home/TV controls |
 | **Pro Guardian (`pro`)** | $9.99/mo · $99/yr · **$199 lifetime** | [Monthly](https://buy.stripe.com/00w3cveQU01SfVa11DcbC1h) · [Annual](https://buy.stripe.com/9B6cN55gkaGwdN2aCdcbC1g) · [Lifetime](https://buy.stripe.com/cNicN55gk15W24kbGhcbC1f) | 10-Stage Hidden De-Cloaker, RF Geiger walk-around finder, 24h presence heatmap, smart-home/TV/Sonos/console control, 4-ring area scan (3 nodes) |
 | **Sovereign Enterprise (`enterprise`)** | $29.99/mo · $299/yr · **$449 lifetime** | [Monthly](https://buy.stripe.com/9B628reQU3e438o7q1cbC1k) · [Annual](https://buy.stripe.com/14A8wP4cg15WgZeaCdcbC1j) · [Lifetime](https://buy.stripe.com/00weVdgZ23e49wMcKlcbC1i) | Guardian Shield quarantine, SSH HASSH / SMB2 / DNSSEC / NTP auditors, wire DPI + JA3 + p0f, camera sweep, gateway control, Nmap `-sV`, MTR, forensic dossier export (25 nodes) |
 
@@ -107,7 +107,7 @@ Licenses are **Ed25519-signed** (public key ships with the app, private key neve
 
 ### Why-this-verdict, Identity Graph & Threat Field
 - **Provenance**: every identity + threat links to its packets/evidence (`/api/device/{key}/evidence`) — no black-box scores.
-- **Identity Graph**: `graph_nodes / graph_edges` (`/api/graph`, `/api/graph/spore`) — `same_radio / talks_to / controls / observed_by` with confidence.
+- **Identity Graph**: `graph_nodes / graph_edges` (`/api/graph`, `/api/graph/spore` — signed capsules only) — `same_radio / talks_to / controls / observed_by` with confidence.
 - **Threat Field**: Boltzmann hypotheses continuously collapsed — `EV = probability × impact`, coherence metric per device.
 - **BLE Continuity (Stage 11) + Hidden Tether (Stage 12) + Passive Census (Stage 13)**: Apple `0x004C` decode, hotspot rate-profile, dwell-cycle census (`/api/ble/scan`, `/api/passive/census`).
 - **Firmware exposure**: consent-gated, RFC1918-only, SSRF-safe (`/api/action/firmware-audit`).
@@ -163,6 +163,61 @@ python3 -m netwide authority show        # Ed25519 license authority status
 
 ---
 
+## 🦈 Wireshark integration
+
+The **Wireshark** tab runs the Wireshark command-line tools that are already
+installed on the machine (`tshark`, `dumpcap`, `capinfos`, `editcap`). You get
+live capture and the analysis views those tools provide:
+
+| View | tshark option |
+|---|---|
+| Protocol hierarchy | `-z io,phs` |
+| TCP and UDP conversations | `-z conv,tcp`, `-z conv,udp` |
+| IPv4 endpoints | `-z endpoints,ip` |
+| Per-second traffic | `-z io,stat,1` |
+| Expert info (warnings, errors) | `-Y _ws.expert.message` |
+| Packet list (first 200 frames) | `-T fields` |
+| BPF capture filter and display filter | `-f`, `-Y` |
+
+The two filter fields are grouped drop-downs: **92 capture filters** in 9 groups
+and **248 display filters** in 20 groups (hosts, networks, ports, TCP flags, DNS,
+DHCP, HTTP, TLS, SMB, Wi-Fi, expert problems and more). Each list ends with
+**Custom filter…** which opens a text box for any other field. Every shipped
+filter was compiled once with `tcpdump -ddd` (capture side) and parsed with
+`tshark -Y` (display side), so none of them is a guess.
+
+### Open a saved capture, and export the one you just took
+
+- **Open file** reads a `.pcapng`, `.pcap` or `.cap` file that is already saved
+  and fills every view from it. It does **not** open a live device, so it needs
+  no root and no `cap_net_raw`. It works on a locked-down laptop, in Docker, and
+  when the badge shows `read-only`.
+- **Export file** saves the capture behind the current view to
+  `~/Downloads`. A live capture is saved as `.pcapng`; a file you opened is
+  saved in its own format, so the name never lies about the bytes.
+- **Click a row to filter.** Click a protocol in the hierarchy (`tls`), a
+  conversation (`ip.addr == A && ip.addr == B && tcp.port == a && tcp.port == b`)
+  or an endpoint (`ip.addr == A`) and the display filter is set for you. The
+  saved capture is read again at once, so you do not need a new capture. The
+  filter also shows in the display box, where you can edit or clear it.
+- Saved captures stay on this machine in `~/.config/netwide/captures` (mode
+  `0600`). Netwide keeps the newest 8 and deletes older ones.
+
+API: `GET /api/pcap/status`, `GET /api/pcap/interfaces`,
+`POST /api/pcap/capture` with `{iface, seconds, filter, display}`,
+`POST /api/pcap/open?name=<file>` with the capture bytes as the body,
+`POST /api/pcap/open-path` with `{path, display}` (desktop shell only),
+`POST /api/pcap/refilter` with `{capture_id, display}`, and
+`GET /api/pcap/export/<capture_id>`.
+
+Capture needs the `cap_net_raw` capability that the `wireshark` package sets on
+`/usr/bin/dumpcap`. Add your user to the `wireshark` group if capture fails.
+
+**License boundary.** Wireshark is GPL-2.0. This project does not copy,
+vendor, link or modify Wireshark source code. It calls the installed binaries
+as separate processes over their public command line, which is what the
+`tshark` man page documents. Capture files stay on this machine and never leave it.
+
 ## 🔐 Privacy & Architecture
 
 - **100% on-device.** No account, no cloud, no telemetry. The daemon binds `127.0.0.1` by default.
@@ -202,8 +257,7 @@ Development is sovereign-funded by the community:
 
 ## 📄 License
 
-**Community Edition is free** for personal, household, educational, research,
-and authorised-testing use. **Pro Guardian and Sovereign Enterprise are paid
+**7-Day Free Trial** is included out-of-the-box for evaluation with full Pro Guardian capabilities. **Pro Guardian and Sovereign Enterprise are paid
 tiers** unlocked by a signed `NP1-*` key, and commercial/managed use of the
 Software requires a written licence.
 

@@ -47,8 +47,21 @@ netwide = [
     "static/*.json",
     "static/*.js",
     "static/*.apk",
+    # Real vendored Spore Tier VI C++20 engine + bundled Eigen sources.
+    "third_party/spore_tier_vi/CMakeLists.txt",
+    "third_party/spore_tier_vi/README.md",
+    "third_party/spore_tier_vi/COPYING*",
+    "third_party/spore_tier_vi/LICENSE*",
+    "third_party/spore_tier_vi/include/*",
+    "third_party/spore_tier_vi/src/*.cpp",
+    "third_party/spore_tier_vi/tests/*.cpp",
+    "third_party/spore_tier_vi/third_party/eigen3/*",
+    "third_party/spore_tier_vi/third_party/eigen3/**/*",
 ]
 
 [tool.pytest.ini_options]
 pythonpath = [".."]
 testpaths = ["tests"]
+
+[tool.setuptools.exclude-package-data]
+netwide = ["third_party/spore_tier_vi/build/**/*"]

@@ -8,7 +8,7 @@
   <meta name="keywords" content="network scanner, wifi analyzer, hidden ssid, de-cloaker, lan security, rogue ap, dpi, ja3, hassh, arp spoofing, device fingerprinting, self-hosted, privacy, home lab, iot security" />
   <meta name="author" content="Netwide Sovereign Engineering" />
   <link rel="canonical" href="https://kaleidoscope-conscious.github.io/netwide/" />
-  <meta name="theme-color" content="#070a10" />
+  <meta name="theme-color" content="#ffffff" />
 
   <!-- Open Graph / Twitter card: every shared link renders a rich preview -->
   <meta property="og:title" content="Netwide v4.9 — See every device on your Wi-Fi" />
@@ -40,7 +40,7 @@
     "downloadUrl": "https://github.com/kaleidoscope-conscious/netwide/releases/tag/v4.9.0",
     "installUrl": "https://github.com/kaleidoscope-conscious/netwide/releases/tag/v4.9.0",
     "offers": [
-      { "@type": "Offer", "name": "Community Edition", "price": "0", "priceCurrency": "USD" },
+      { "@type": "Offer", "name": "7-Day Free Trial", "price": "0", "priceCurrency": "USD" },
       { "@type": "Offer", "name": "Pro Guardian (monthly)", "price": "9.99", "priceCurrency": "USD", "url": "https://buy.stripe.com/00w3cveQU01SfVa11DcbC1h" },
       { "@type": "Offer", "name": "Pro Guardian (lifetime)", "price": "69.00", "priceCurrency": "USD", "url": "https://buy.stripe.com/cNicN55gk15W24kbGhcbC1f" },
       { "@type": "Offer", "name": "Sovereign Enterprise (monthly)", "price": "29.99", "priceCurrency": "USD", "url": "https://buy.stripe.com/9B628reQU3e438o7q1cbC1k" },
@@ -52,30 +52,30 @@
   <style>
     .share-btn {
       display:inline-flex;align-items:center;gap:6px;padding:9px 15px;border-radius:9px;
-      background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.28);color:#e2e8f0;
+      background:rgba(3,105,161,.08);border:1px solid rgba(3,105,161,.28);color:#1e293b;
       font-size:13.5px;font-family:var(--mono);text-decoration:none;transition:all .15s ease;
     }
-    .share-btn:hover { background:rgba(56,189,248,.18);border-color:var(--sky);color:#fff;transform:translateY(-1px); }
+    .share-btn:hover { background:rgba(3,105,161,.14);border-color:var(--sky);color: #111827;transform:translateY(-1px); }
 
     :root {
-      --bg: #060911;
-      --surface: #0d1322;
-      --card: #121a2d;
-      --border: #1e2d4a;
-      --sky: #38bdf8;
-      --emerald: #10b981;
-      --purple: #a855f7;
-      --amber: #f59e0b;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
+      --bg: #ffffff;
+      --surface: #ffffff;
+      --card: #f7f9fc;
+      --border: #dbe2ea;
+      --sky: #0369a1;
+      --emerald: #047857;
+      --purple: #6d28d9;
+      --amber: #b45309;
+      --text: #111827;
+      --muted: #4b5b70;
       --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
       --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      background: radial-gradient(circle at 50% 0%, #0f1d38 0%, var(--bg) 60%);
-      color: var(--text);
+      background: radial-gradient(circle at 50% 0%, #eaf2ff 0%, #ffffff 60%);
+      color: #111827;
       font-family: var(--sans);
       line-height: 1.6;
     }
@@ -85,7 +85,7 @@
       align-items: center;
       padding: 16px 32px;
       border-bottom: 1px solid var(--border);
-      background: rgba(9, 13, 22, 0.88);
+      background: rgba(255,255,255,0.92);
       backdrop-filter: blur(12px);
       position: sticky;
       top: 0;
@@ -99,14 +99,14 @@
       gap: 12px;
       font-weight: 800;
       font-size: 18px;
-      color: #fff;
+      color: #111827;
       text-decoration: none;
     }
     .logo {
       width: 34px;
       height: 34px;
       border-radius: 8px;
-      background: linear-gradient(135deg, #0284c7, #10b981);
+      background: linear-gradient(135deg, #0369a1, #047857);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -124,16 +124,16 @@
       font-weight: 700;
       font-size: 13.5px;
       cursor: pointer;
-      border: 1px solid var(--border);
-      background: #17223b;
-      color: var(--text);
+      border: 1px solid #dbe2ea;
+      background: #f3f6fa;
+      color: #111827;
       text-decoration: none;
       transition: all 0.15s ease;
     }
     .btn:hover { border-color: var(--sky); transform: translateY(-1px); }
-    .btn-primary { background: #0284c7; border-color: #38bdf8; color: #fff; }
-    .btn-emerald { background: #059669; border-color: #10b981; color: #fff; }
-    .btn-purple { background: #7c3aed; border-color: #a855f7; color: #fff; }
+    .btn-primary { background: #0369a1; border-color: #0369a1; color: #ffffff; }
+    .btn-emerald { background: #047857; border-color: #047857; color: #ffffff; }
+    .btn-purple { background: #7c3aed; border-color: #7e22ce; color: #ffffff; }
     .hero {
       max-width: 1120px;
       margin: 0 auto;
@@ -161,14 +161,14 @@
     }
     .subtitle {
       font-size: 18px;
-      color: var(--muted);
+      color: #475569;
       max-width: 820px;
       margin: 0 auto 28px;
     }
     .install-box {
       max-width: 780px;
       margin: 24px auto 32px;
-      background: #050811;
+      background: #ffffff;
       border: 1px solid #283a5e;
       border-radius: 10px;
       padding: 14px 18px;
@@ -178,7 +178,7 @@
       gap: 12px;
       font-family: var(--mono);
       font-size: 13px;
-      color: #34d399;
+      color: #047857;
       text-align: left;
       overflow-x: auto;
     }
@@ -196,16 +196,16 @@
       .grid-3 { grid-template-columns: 1fr; }
     }
     .card {
-      background: var(--card);
-      border: 1px solid var(--border);
+      background: #ffffff;
+      border: 1px solid #dbe2ea;
       border-radius: 14px;
       padding: 24px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
     }
-    .card.pro { border-color: #0284c7; box-shadow: 0 12px 40px rgba(2, 132, 199, 0.16); }
-    .card.ent { border-color: #10b981; box-shadow: 0 12px 40px rgba(16, 185, 129, 0.16); }
+    .card.pro { border-color: #0369a1; box-shadow: 0 12px 40px rgba(2, 132, 199, 0.16); }
+    .card.ent { border-color: #047857; box-shadow: 0 12px 40px rgba(16, 185, 129, 0.16); }
     .price-big {
       font-family: var(--mono);
       font-size: 36px;
@@ -217,7 +217,7 @@
       padding: 0;
       margin: 16px 0 24px;
       font-size: 13.5px;
-      color: #cbd5e1;
+      color: #374151;
     }
     .feat-list li {
       padding: 7px 0;
@@ -227,7 +227,7 @@
     }
     .feat-list li::before {
       content: "✓";
-      color: var(--emerald);
+      color: #047857;
       font-weight: 900;
     }
     .gallery {
@@ -239,17 +239,21 @@
     .gallery img {
       width: 100%;
       border-radius: 10px;
-      border: 1px solid var(--border);
+      border: 1px solid #dbe2ea;
     }
     footer {
       border-top: 1px solid var(--border);
       padding: 32px 24px;
       text-align: center;
-      color: var(--muted);
+      color: #475569;
       font-size: 13px;
       margin-top: 48px;
     }
-  </style>
+      /* ---- LIGHT THEME (white background, WCAG-AA text) ---- */
+    html, body { background: #ffffff; color: #111827; }
+    ::-webkit-scrollbar { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #c7d0dc; }
+</style>
 </head>
 <body>
   <nav class="nav">
@@ -288,13 +292,13 @@
 
   <section class="section" id="features">
     <h2 style="text-align:center;font-size:28px;margin-bottom:8px;">Engineered for Security Teams, Homelabbers &amp; RF Field Auditors</h2>
-    <p style="text-align:center;color:var(--muted);margin-bottom:28px;">100% local execution with SQLite WAL persistence and zero cloud telemetry.</p>
+    <p style="text-align:center;color:#475569;margin-bottom:28px;">100% local execution with SQLite WAL persistence and zero cloud telemetry.</p>
     <div class="grid-3">
       <div class="card">
         <div>
           <span class="pill">RF SPECTRUM &amp; DE-CLOAKING</span>
           <h3>10-Stage Hidden BSSID &amp; Privacy MAC De-Cloaker</h3>
-          <p style="color:var(--muted);font-size:13.5px;">
+          <p style="color:#475569;font-size:13.5px;">
             Correlates 64-bit microsecond TSF beacon clocks, LAA U/L bitmasks (`first_octet &amp; 0xFD`), ±16 OUI silicon siblings, 802.11k Neighbor Reports, Wi-Fi 7 MLO, and temporal RSSI Pearson co-variance ($r \ge 0.85$) to attribute hidden radios to their physical host appliance.
           </p>
         </div>
@@ -303,7 +307,7 @@
         <div>
           <span class="pill">CRYPTOGRAPHIC &amp; OSINT AUDIT</span>
           <h3>SSH HASSH, SMB2/3, DNSSEC, NTP &amp; Domain Recon</h3>
-          <p style="color:var(--muted);font-size:13.5px;">
+          <p style="color:#475569;font-size:13.5px;">
             Binary packet probers for SSHv2 `SSH_MSG_KEXINIT` (HASSH MD5 + Post-Quantum `sntrup761` detection), SMB2/3 NTLM-relay signing, RFC 4035 DNSSEC (`AD=1`) &amp; DoT (`:853`), NTPv4 Stratum/Mode-6, SPF/DMARC, and TLS `:443` X.509 chains.
           </p>
         </div>
@@ -312,7 +316,7 @@
         <div>
           <span class="pill">ACTIVE DEFENSE &amp; SMART CONTROL</span>
           <h3>Guardian Quarantine, RF Geiger Sonar &amp; LAN Control</h3>
-          <p style="color:var(--muted);font-size:13.5px;">
+          <p style="color:#475569;font-size:13.5px;">
             Walk-around Android 15 RF Geiger Counter + 3-axis Magnetometer (`µT`) with Dual-Node Triangulation, sub-second ARP/TCP-RST host quarantine, and native control for Sonos UPnP, Roku ECP, PS4/PS5 DDP, Kasa, Shelly, and T-Mobile 5G Gateways.
           </p>
         </div>
@@ -329,7 +333,7 @@
 
   <section class="section" id="pricing">
     <h2 style="text-align:center;font-size:30px;margin-bottom:8px;">Commercial Licensing &amp; Founder's Lifetime Edition</h2>
-    <p style="text-align:center;color:var(--muted);margin-bottom:20px;">
+    <p style="text-align:center;color:#475569;margin-bottom:20px;">
       Instant offline-verifiable HMAC-SHA256 cryptographic license keys (`NP1-PRO-...` &amp; `NP1-ENTERPRISE-...`).
     </p>
     <div style="display:flex;justify-content:center;gap:10px;margin-bottom:28px;flex-wrap:wrap;">
@@ -341,25 +345,26 @@
     <div class="grid-3">
       <div class="card">
         <div>
-          <span class="pill" style="color:#cbd5e1;border-color:#475569;background:rgba(148,163,184,0.12);">COMMUNITY EDITION</span>
-          <h3 style="font-size:22px;margin:8px 0;">Community Free</h3>
-          <div class="price-big">$0 <span style="font-size:14px;color:var(--muted);font-weight:500;">/ forever</span></div>
+          <span class="pill" style="color:#374151;border-color:#475569;background:rgba(148,163,184,0.12);">7-DAY EVALUATION</span>
+          <h3 style="font-size:22px;margin:8px 0;">7-Day Free Trial</h3>
+          <div class="price-big">$0 <span style="font-size:14px;color:#475569;font-weight:500;">/ 7 days free</span></div>
           <ul class="feat-list">
-            <li>Real-time ARP &amp; IPv6 SLAAC EUI-64 Neighbor Discovery</li>
-            <li>47,035+ IEEE Hardware OUI Vendor &amp; EUI-64 Lookup</li>
-            <li>ICMP / TCP Latency Sparklines &amp; Ping Burst</li>
-            <li>IEEE 802.3 Wake-on-LAN &amp; CIDR Subnet Calculator</li>
-            <li>1 Stationary Node &bull; Basic 802.11 Spectrum View</li>
+            <li>Full Pro Guardian capabilities included for 7 days</li>
+            <li>10-Stage Universal Hidden BSSID &amp; Privacy MAC De-Cloaker</li>
+            <li>Walk-Around RF Geiger Counter &amp; Triangulation</li>
+            <li>24-Hour Host Presence &amp; Availability Heatmap Timeline</li>
+            <li>Smart Home, TV, Sonos &amp; IoT Remote Controls</li>
+            <li>Zero commitment &bull; No credit card required to start</li>
           </ul>
         </div>
-        <a href="https://github.com/kaleidoscope-conscious/netwide/releases/tag/v4.9.0" class="btn" style="width:100%;">Download Community Release (v4.9.0)</a>
+        <a href="https://github.com/kaleidoscope-conscious/netwide/releases/tag/v4.9.0" class="btn" style="width:100%;">Start 7-Day Free Trial (v4.9.0)</a>
       </div>
 
       <div class="card pro">
         <div>
           <span class="pill">MOST POPULAR</span>
           <h3 style="font-size:22px;margin:8px 0;color:var(--sky);">Pro Guardian</h3>
-          <div class="price-big" id="proPrice">$199 <span style="font-size:14px;color:var(--muted);font-weight:500;">/ one-time lifetime</span></div>
+          <div class="price-big" id="proPrice">$199 <span style="font-size:14px;color:#475569;font-weight:500;">/ one-time lifetime</span></div>
           <ul class="feat-list">
             <li><strong>10-Stage Universal Hidden BSSID &amp; Privacy MAC De-Cloaker</strong></li>
             <li><strong>Walk-Around RF Geiger Counter &amp; Dual-Node Triangulation</strong></li>
@@ -373,9 +378,9 @@
 
       <div class="card ent">
         <div>
-          <span class="pill" style="color:#34d399;border-color:#10b981;background:rgba(16,185,129,0.15);">SOVEREIGN ENTERPRISE</span>
-          <h3 style="font-size:22px;margin:8px 0;color:#34d399;">Sovereign Enterprise</h3>
-          <div class="price-big" id="entPrice">$449 <span style="font-size:14px;color:var(--muted);font-weight:500;">/ one-time lifetime</span></div>
+          <span class="pill" style="color:#047857;border-color:#047857;background:rgba(16,185,129,0.15);">SOVEREIGN ENTERPRISE</span>
+          <h3 style="font-size:22px;margin:8px 0;color:#047857;">Sovereign Enterprise</h3>
+          <div class="price-big" id="entPrice">$449 <span style="font-size:14px;color:#475569;font-weight:500;">/ one-time lifetime</span></div>
           <ul class="feat-list">
             <li><strong>Guardian Shield Active Host Quarantine &amp; Gateway Anti-ARP-Spoofing</strong></li>
             <li><strong>SSHv2 HASSH, SMB2/3 NTLM-Relay, DNSSEC/DoT &amp; NTP Stratum Auditors</strong></li>
@@ -390,27 +395,27 @@
   </section>
 
   <!-- INTERACTIVE STOREFRONT CHECKOUT & INSTANT LICENSE MODAL -->
-  <div id="ghLicenseModal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(5,8,17,0.88);backdrop-filter:blur(10px);align-items:center;justify-content:center;padding:20px;">
-    <div style="background:#0d1322;border:1px solid #38bdf8;border-radius:16px;max-width:680px;width:100%;padding:26px;box-shadow:0 24px 60px rgba(0,0,0,0.85);">
+  <div id="ghLicenseModal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(255,255,255,0.92);backdrop-filter:blur(10px);align-items:center;justify-content:center;padding:20px;">
+    <div style="background:#ffffff;border:1px solid #0369a1;border-radius:16px;max-width:680px;width:100%;padding:26px;box-shadow:0 24px 60px rgba(0,0,0,0.85);">
       <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:12px;margin-bottom:16px;">
         <div>
           <span class="pill" style="margin:0 0 4px 0;" id="ghModalBadge">FOUNDER'S LICENSE</span>
-          <h3 style="margin:0;font-size:20px;color:#fff;" id="ghModalTitle">Claim Netwide License</h3>
+          <h3 style="margin:0;font-size:20px;color:#111827;" id="ghModalTitle">Claim Netwide License</h3>
         </div>
         <button class="btn" onclick="closeStorefrontCheckout()">✕ Close</button>
       </div>
 
-      <p style="font-size:13.5px;color:var(--muted);margin-top:0;">
+      <p style="font-size:13.5px;color:#475569;margin-top:0;">
         Netwide uses offline-verifiable <strong>HMAC-SHA256 cryptographic license keys (`NP1-PRO-...` &amp; `NP1-ENTERPRISE-...`)</strong>.
         Payment is processed by <strong>Stripe</strong> — licenses are minted and activated automatically the moment payment clears.
       </p>
 
       <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
-        <input id="ghBuyerEmail" type="email" value="founder@netwide.io" placeholder="Your email for the license…" style="flex:1;min-width:220px;background:#050811;border:1px solid #283a5e;color:#fff;padding:10px 14px;border-radius:8px;font-family:var(--mono);font-size:13px;" />
+        <input id="ghBuyerEmail" type="email" value="founder@netwide.io" placeholder="Your email for the license…" style="flex:1;min-width:220px;background:#ffffff;border:1px solid #283a5e;color:#111827;padding:10px 14px;border-radius:8px;font-family:var(--mono);font-size:13px;" />
         <button class="btn btn-emerald" id="ghPayButton" onclick="beginPurchase(selectedTier, currentCycle)">💳 Pay with Stripe</button>
       </div>
 
-      <div id="ghModalOutput" style="background:#050811;border:1px solid #283a5e;border-radius:10px;padding:14px;font-family:var(--mono);font-size:12px;color:#34d399;margin-bottom:16px;line-height:1.65;">
+      <div id="ghModalOutput" style="background:#ffffff;border:1px solid #283a5e;border-radius:10px;padding:14px;font-family:var(--mono);font-size:12px;color:#047857;margin-bottom:16px;line-height:1.65;">
         Choose <em>Pay with Stripe</em> — you will be taken to Stripe's secure checkout, then Netwide mints and activates your license automatically.
       </div>
 
@@ -421,15 +426,15 @@
     </div>
   </div>
 
-  <div id="ghToast" style="display:none;position:fixed;bottom:24px;right:24px;z-index:10000;background:#059669;color:#fff;padding:12px 20px;border-radius:10px;font-family:var(--mono);font-size:13px;font-weight:700;box-shadow:0 12px 30px rgba(0,0,0,0.6);"></div>
+  <div id="ghToast" style="display:none;position:fixed;bottom:24px;right:24px;z-index:10000;background:#047857;color:#ffffff;padding:12px 20px;border-radius:10px;font-family:var(--mono);font-size:13px;font-weight:700;box-shadow:0 12px 30px rgba(0,0,0,0.6);"></div>
 
 
   <!-- SHARE NETWIDE — every visitor can promote with one click -->
   <section id="share" style="max-width:1180px;margin:0 auto;padding:44px 22px 10px;border-top:1px solid rgba(56,189,248,.16);">
     <div style="display:flex;gap:26px;align-items:center;flex-wrap:wrap;">
       <div style="flex:1;min-width:280px;">
-        <h2 style="font-size:26px;margin-bottom:8px;color:#fff;">📣 Spread the word</h2>
-        <p style="color:var(--muted);font-size:14.5px;line-height:1.6;max-width:620px;">
+        <h2 style="font-size:26px;margin-bottom:8px;color:#111827;">📣 Spread the word</h2>
+        <p style="color:#475569;font-size:14.5px;line-height:1.6;max-width:620px;">
           Netwide is free, open source, and 100% on-device. If it helped you find something on
           your network, pass it on — one click below.
         </p>
@@ -443,12 +448,12 @@
         <a class="share-btn" href="https://news.ycombinator.com/submitlink?u=https%3A%2F%2Fkaleidoscope-conscious.github.io%2Fnetwide%2F&t=Netwide%20%E2%80%94%20see%20every%20device%20on%20your%20Wi-Fi" target="_blank" rel="noopener">🟧 Hacker News</a>
         <a class="share-btn" href="mailto:?subject=Netwide%20%E2%80%94%20see%20every%20device%20on%20your%20Wi-Fi&body=Your%20Wi-Fi%20has%20a%20guest%20list.%20Netwide%20shows%20it%20%E2%80%94%20every%20device%2C%20who%20made%20it%2C%20and%20whether%20anything%27s%20hiding.%20100%25%20on-device%2C%20free%20tier%20forever.%20https%3A%2F%2Fkaleidoscope-conscious.github.io%2Fnetwide%2F" target="_blank" rel="noopener">📧 Email</a>
         </div>
-        <p style="color:var(--muted);font-size:12.5px;margin-top:14px;font-family:var(--mono);">
+        <p style="color:#475569;font-size:12.5px;margin-top:14px;font-family:var(--mono);">
           or copy the one-liner: <span style="color:var(--sky);">Your Wi-Fi has a guest list. Netwide shows it — every device, who made it, and whether anything's hiding. 100% on-device, free tier forever.</span>
         </p>
       </div>
       <a href="https://github.com/kaleidoscope-conscious/netwide" target="_blank" rel="noopener" style="display:block;">
-        <img src="assets/og_image_1200x630.png" alt="Netwide" width="420" style="width:420px;max-width:100%;border-radius:14px;border:1px solid rgba(56,189,248,.28);" />
+        <img src="assets/og_image_1200x630.png" alt="Netwide" width="420" style="width:420px;max-width:100%;border-radius:14px;border:1px solid rgba(3,105,161,.28);" />
       </a>
     </div>
   </section>
@@ -487,14 +492,14 @@
       document.getElementById('btnAnnual').className = c === 'annual' ? 'btn btn-primary' : 'btn';
       document.getElementById('btnLifetime').className = c === 'lifetime' ? 'btn btn-purple' : 'btn';
       if (c === 'lifetime') {
-        document.getElementById('proPrice').innerHTML = '$199 <span style="font-size:14px;color:var(--muted);font-weight:500;">/ one-time lifetime</span>';
-        document.getElementById('entPrice').innerHTML = '$449 <span style="font-size:14px;color:var(--muted);font-weight:500;">/ one-time lifetime</span>';
+        document.getElementById('proPrice').innerHTML = '$199 <span style="font-size:14px;color:#475569;font-weight:500;">/ one-time lifetime</span>';
+        document.getElementById('entPrice').innerHTML = '$449 <span style="font-size:14px;color:#475569;font-weight:500;">/ one-time lifetime</span>';
       } else if (c === 'annual') {
-        document.getElementById('proPrice').innerHTML = '$99 <span style="font-size:14px;color:var(--muted);font-weight:500;">/ year</span>';
-        document.getElementById('entPrice').innerHTML = '$299 <span style="font-size:14px;color:var(--muted);font-weight:500;">/ year</span>';
+        document.getElementById('proPrice').innerHTML = '$99 <span style="font-size:14px;color:#475569;font-weight:500;">/ year</span>';
+        document.getElementById('entPrice').innerHTML = '$299 <span style="font-size:14px;color:#475569;font-weight:500;">/ year</span>';
       } else {
-        document.getElementById('proPrice').innerHTML = '$9.99 <span style="font-size:14px;color:var(--muted);font-weight:500;">/ month</span>';
-        document.getElementById('entPrice').innerHTML = '$29.99 <span style="font-size:14px;color:var(--muted);font-weight:500;">/ month</span>';
+        document.getElementById('proPrice').innerHTML = '$9.99 <span style="font-size:14px;color:#475569;font-weight:500;">/ month</span>';
+        document.getElementById('entPrice').innerHTML = '$29.99 <span style="font-size:14px;color:#475569;font-weight:500;">/ month</span>';
       }
       showGhToast(`Selected ${c.toUpperCase()} billing cycle`);
     }
@@ -533,10 +538,10 @@
       const link = STRIPE_PAYMENT_LINKS[`${tier}_${plan}`];
       if (link) {
         out.innerHTML = 'No local Netwide node detected — continuing to secure Stripe checkout.<br>' +
-          '<span style="color:#94a3b8;">After payment you will return here to activate your license.</span>';
+          '<span style="color:#475569;">After payment you will return here to activate your license.</span>';
         setTimeout(() => { location.href = link; }, 900);
       } else {
-        out.innerHTML = '<span style="color:#f87171;">Checkout unavailable for this plan. Please contact support.</span>';
+        out.innerHTML = '<span style="color:#b91c1c;">Checkout unavailable for this plan. Please contact support.</span>';
       }
     }
 
@@ -552,21 +557,21 @@
         }).then(r => r.json());
         if (res && res.ok) {
           const key = (res.minted_license && res.minted_license.license_key) || res.license_key || '';
-          out.innerHTML = '<div style="color:#34d399;font-weight:700;">✓ Payment verified — license minted &amp; activated on this device.</div>' +
-            '<div style="margin-top:8px;">Signed key: <code style="color:#38bdf8;">' + key + '</code></div>' +
-            '<div style="margin-top:6px;color:#94a3b8;">Save this key: <code>netwide license activate ' + key + '</code></div>';
+          out.innerHTML = '<div style="color:#047857;font-weight:700;">✓ Payment verified — license minted &amp; activated on this device.</div>' +
+            '<div style="margin-top:8px;">Signed key: <code style="color:#0369a1;">' + key + '</code></div>' +
+            '<div style="margin-top:6px;color:#475569;">Save this key: <code>netwide license activate ' + key + '</code></div>';
           showGhToast('✓ License activated on this device');
           return true;
         }
-        out.innerHTML = '<span style="color:#f59e0b;">Payment received &mdash; your licence key is being prepared.</span>' +
-          '<div style="margin-top:8px;color:#94a3b8;">This device cannot verify the payment itself (no Stripe key configured), so your signed key is delivered by email within minutes.</div>' +
-          '<div style="margin-top:6px;color:#94a3b8;">Keep this session reference for support:' +
+        out.innerHTML = '<span style="color:#b45309;">Payment received &mdash; your licence key is being prepared.</span>' +
+          '<div style="margin-top:8px;color:#475569;">This device cannot verify the payment itself (no Stripe key configured), so your signed key is delivered by email within minutes.</div>' +
+          '<div style="margin-top:6px;color:#475569;">Keep this session reference for support:' +
           '<br><code>' + sessionId + '</code></div>';
         return false;
       } catch (_) {
-        out.innerHTML = '<span style="color:#f59e0b;">Payment received &mdash; your licence key is being prepared.</span>' +
-          '<div style="margin-top:8px;color:#94a3b8;">No Netwide node is running here, so your signed key is delivered by email within minutes.</div>' +
-          '<div style="margin-top:6px;color:#94a3b8;">Keep this session reference for support:' +
+        out.innerHTML = '<span style="color:#b45309;">Payment received &mdash; your licence key is being prepared.</span>' +
+          '<div style="margin-top:8px;color:#475569;">No Netwide node is running here, so your signed key is delivered by email within minutes.</div>' +
+          '<div style="margin-top:6px;color:#475569;">Keep this session reference for support:' +
           '<br><code>' + sessionId + '</code></div>';
         return false;
       }

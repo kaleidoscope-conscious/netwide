@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#090d14">
+<meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Netwide">
@@ -13,23 +13,23 @@
 <title>Netwide Mobile — Sovereign RF & Network Field Suite</title>
 <style>
   :root {
-    --bg: #090d14;
-    --bg-card: #111824;
-    --bg-elevated: #172031;
-    --border: #1f2b3e;
-    --border-bright: #2e405c;
-    --text: #f1f5f9;
-    --text-dim: #94a3b8;
-    --text-muted: #64748b;
-    --accent: #38bdf8;
+    --bg: #ffffff;
+    --bg-card: #f7f9fc;
+    --bg-elevated: #f3f6fa;
+    --border: #dbe2ea;
+    --border-bright: #c7d0dc;
+    --text: #111827;
+    --text-dim: #475569;
+    --text-muted: #4b5b70;
+    --accent: #0369a1;
     --accent-dim: rgba(56, 189, 248, 0.14);
-    --green: #10b981;
+    --green: #047857;
     --green-dim: rgba(16, 185, 129, 0.14);
-    --amber: #f59e0b;
+    --amber: #b45309;
     --amber-dim: rgba(245, 158, 11, 0.15);
-    --red: #ef4444;
+    --red: #b91c1c;
     --red-dim: rgba(239, 68, 68, 0.15);
-    --purple: #a78bfa;
+    --purple: #6d28d9;
     --mono: 'JetBrains Mono', 'SFMono-Regular', Consolas, monospace;
     --sans: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
   }
@@ -51,7 +51,7 @@
     position: sticky;
     top: 0;
     z-index: 90;
-    background: rgba(9, 13, 20, 0.92);
+    background: rgba(255,255,255,0.92);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     border-bottom: 1px solid var(--border);
@@ -69,16 +69,16 @@
   .brand-logo {
     width: 32px; height: 32px;
     border-radius: 8px;
-    background: linear-gradient(135deg, #0ea5e9, #10b981);
+    background: linear-gradient(135deg, #0369a1, #047857);
     display: flex; align-items: center; justify-content: center;
-    font-weight: 800; color: #05080f; font-size: 15px;
+    font-weight: 800; color: #ffffff; font-size: 15px;
     box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
   }
   .brand-title {
     font-size: 15px;
     font-weight: 800;
     letter-spacing: -0.02em;
-    color: #fff;
+    color: var(--text);
   }
   .brand-sub {
     font-size: 10.5px;
@@ -121,24 +121,24 @@
   }
   .btn:active { transform: scale(0.96); }
   .btn-primary {
-    background: linear-gradient(135deg, #0284c7, #0ea5e9);
-    border-color: #38bdf8;
-    color: #fff;
+    background: linear-gradient(135deg, #0369a1, #0369a1);
+    border-color: #0369a1;
+    color: #111827;
   }
   .btn-emerald {
     background: rgba(16, 185, 129, 0.18);
     border-color: rgba(16, 185, 129, 0.45);
-    color: #34d399;
+    color: #065f46;
   }
   .btn-danger {
     background: rgba(239, 68, 68, 0.18);
     border-color: rgba(239, 68, 68, 0.45);
-    color: #f87171;
+    color: #b91c1c;
   }
   .btn-amber {
     background: rgba(245, 158, 11, 0.18);
     border-color: rgba(245, 158, 11, 0.45);
-    color: #fbbf24;
+    color: #92400e;
   }
 
   /* Main Scroll Container */
@@ -230,7 +230,7 @@
   .card-title {
     font-size: 14px;
     font-weight: 700;
-    color: #fff;
+    color: var(--text);
     word-break: break-word;
   }
   .card-mono {
@@ -248,11 +248,11 @@
     text-transform: uppercase;
     white-space: nowrap;
   }
-  .pill-green { background: var(--green-dim); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35); }
-  .pill-amber { background: var(--amber-dim); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); }
-  .pill-red { background: var(--red-dim); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.35); }
-  .pill-sky { background: var(--accent-dim); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.35); }
-  .pill-purple { background: rgba(167, 139, 250, 0.15); color: #c4b5fd; border: 1px solid rgba(167, 139, 250, 0.35); }
+  .pill-green { background: var(--green-dim); color: #065f46; border: 1px solid rgba(16, 185, 129, 0.35); }
+  .pill-amber { background: var(--amber-dim); color: #92400e; border: 1px solid rgba(245, 158, 11, 0.35); }
+  .pill-red { background: var(--red-dim); color: #991b1b; border: 1px solid rgba(239, 68, 68, 0.35); }
+  .pill-sky { background: var(--accent-dim); color: #075985; border: 1px solid rgba(56, 189, 248, 0.35); }
+  .pill-purple { background: rgba(167, 139, 250, 0.15); color: #6d28d9; border: 1px solid rgba(167, 139, 250, 0.35); }
 
   .meta-grid {
     display: grid;
@@ -274,10 +274,10 @@
     margin-top: 8px;
     padding: 8px 10px;
     border-radius: 8px;
-    background: rgba(15, 23, 42, 0.75);
+    background: rgba(255,255,255,0.92);
     border: 1px solid rgba(56, 189, 248, 0.18);
     font-size: 11.5px;
-    color: #cbd5e1;
+    color: #374151;
   }
 
   /* Geiger Counter Specific */
@@ -308,7 +308,7 @@
   }
   .geiger-bar-wrap {
     height: 12px;
-    background: #090d14;
+    background: #ffffff;
     border-radius: 999px;
     overflow: hidden;
     border: 1px solid var(--border);
@@ -317,13 +317,13 @@
   .geiger-bar-fill {
     height: 100%;
     width: 50%;
-    background: linear-gradient(90deg, #10b981, #f59e0b, #ef4444);
+    background: linear-gradient(90deg, #047857, #b45309, #b91c1c);
     transition: width 0.25s ease;
   }
   .osc-canvas {
     width: 100%;
     height: 120px;
-    background: #070a10;
+    background: #ffffff;
     border: 1px solid var(--border);
     border-radius: 10px;
     display: block;
@@ -343,7 +343,7 @@
     border-radius: 10px;
     background: var(--bg-elevated);
     border: 1px solid var(--border-bright);
-    color: #fff;
+    color: var(--text);
     font-weight: 700;
     font-size: 13px;
     display: flex;
@@ -357,14 +357,14 @@
     color: #05080f;
   }
   .dpad-ok {
-    background: linear-gradient(135deg, #0284c7, #0ea5e9);
-    border-color: #38bdf8;
+    background: linear-gradient(135deg, #0369a1, #0369a1);
+    border-color: #0369a1;
   }
 
   /* Inputs & Selects */
   .m-select, .m-input {
     width: 100%;
-    background: #0b101b;
+    background: #ffffff;
     border: 1px solid var(--border-bright);
     color: var(--text);
     padding: 9px 11px;
@@ -378,12 +378,12 @@
     position: fixed;
     bottom: 0; left: 0; right: 0;
     z-index: 100;
-    background: rgba(9, 13, 20, 0.96);
+    background: rgba(255,255,255,0.92);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
     border-top: 1px solid var(--border);
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(6, 1fr);
     padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px)) 4px;
   }
   .nav-item {
@@ -417,15 +417,19 @@
     left: 14px;
     right: 14px;
     z-index: 200;
-    background: #0f172a;
+    background: #ffffff;
     border: 1px solid var(--accent);
-    color: #fff;
+    color: var(--text);
     padding: 10px 14px;
     border-radius: 10px;
     font-size: 12.5px;
     box-shadow: 0 8px 24px rgba(0,0,0,0.65);
     display: none;
   }
+    /* ---- LIGHT THEME (white background, WCAG-AA text) ---- */
+    html, body { background: #ffffff; color: #111827; }
+    ::-webkit-scrollbar { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #c7d0dc; }
 </style>
 </head>
 <body>
@@ -444,9 +448,9 @@
     </div>
   </div>
   <div class="top-actions">
-    <button class="btn" onclick="openMobileSubscriptionModal()" id="mobileSubBtn" style="border-color:#a78bfa;color:#e9d5ff;">💎 <span id="mobileSubBadge">FREE</span></button>
+    <button class="btn" onclick="openMobileSubscriptionModal()" id="mobileSubBtn" style="border-color:#6d28d9;color:#6d28d9;">💎 <span id="mobileSubBadge">FREE</span></button>
     <button class="btn btn-primary" onclick="triggerFullMobileScan()" id="btnScanNow">⟳ Scan</button>
-    <a class="btn btn-emerald" href="/download/Netwide-Mobile.apk" id="btnTopApk" download>⬇ APK</a>
+    <a class="btn btn-emerald" href="/download/Netwide-Mobile.apk" id="btnTopApk" onclick="downloadApk();return false;" style="text-decoration:none;">⬇ APK</a>
   </div>
 </header>
 
@@ -461,17 +465,17 @@
     <div class="kpi-grid">
       <div class="kpi-box">
         <div class="kpi-label">Hidden Unmasked</div>
-        <div class="kpi-val" style="color:#34d399" id="kpiHiddenCount">0</div>
+        <div class="kpi-val" style="color:#047857" id="kpiHiddenCount">0</div>
         <div class="kpi-sub" id="kpiHiddenSub">10-Stage TSF Engine</div>
       </div>
       <div class="kpi-box">
         <div class="kpi-label">802.11 BSSIDs</div>
-        <div class="kpi-val" style="color:#38bdf8" id="kpiBssidCount">0</div>
+        <div class="kpi-val" style="color:#0369a1" id="kpiBssidCount">0</div>
         <div class="kpi-sub" id="kpiClusterSub">0 Radio Chips</div>
       </div>
       <div class="kpi-box">
         <div class="kpi-label">LAN Endpoints</div>
-        <div class="kpi-val" style="color:#a78bfa" id="kpiLanCount">0</div>
+        <div class="kpi-val" style="color:#6d28d9" id="kpiLanCount">0</div>
         <div class="kpi-sub" id="kpiSubnetSub">192.168.12.0/24</div>
       </div>
     </div>
@@ -479,7 +483,7 @@
     <div class="m-card highlight-emerald" style="padding:10px 12px;">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
         <div>
-          <div style="font-weight:700;font-size:13px;color:#34d399;">Universal Hidden Entity De-Cloaker</div>
+          <div style="font-weight:700;font-size:13px;color:#047857;">Universal Hidden Entity De-Cloaker</div>
           <div style="font-size:11px;color:var(--text-dim);">Unmasks hidden BSSIDs, randomized MACs & stealth hosts via 64-bit TSF clocks & silicon byte-diffing. Tap any signal to track with the walk-around Geiger Counter.</div>
         </div>
       </div>
@@ -512,7 +516,7 @@
     </div>
 
     <div class="geiger-hero">
-      <div id="geigerTargetLabel" style="font-size:13px;font-weight:700;color:#fff;">Select a target BSSID</div>
+      <div id="geigerTargetLabel" style="font-size:13px;font-weight:700;color:#111827;">Select a target BSSID</div>
       <div id="geigerTargetSub" class="card-mono" style="margin-top:2px;">—</div>
 
       <div class="geiger-dbm" id="geigerDbmValue">-- dBm</div>
@@ -567,11 +571,11 @@
       <div class="meta-grid">
         <div class="meta-item">
           <span class="meta-k">Total Magnetic Flux |B|</span>
-          <span class="meta-v" style="font-size:15px;font-weight:800;color:#38bdf8;" id="magTotalUt">— µT</span>
+          <span class="meta-v" style="font-size:15px;font-weight:800;color:#0369a1;" id="magTotalUt">— µT</span>
         </div>
         <div class="meta-item">
           <span class="meta-k">Compass Heading</span>
-          <span class="meta-v" style="font-size:15px;font-weight:800;color:#34d399;" id="compassHeading">—°</span>
+          <span class="meta-v" style="font-size:15px;font-weight:800;color:#047857;" id="compassHeading">—°</span>
         </div>
         <div class="meta-item">
           <span class="meta-k">3-Axis Vector (Bx, By, Bz)</span>
@@ -644,7 +648,7 @@
       </div>
     </div>
     <div class="m-card" style="padding:8px;">
-      <canvas id="mobileTopoCanvas" width="640" height="320" style="width:100%;height:260px;background:#070a10;border-radius:8px;border:1px solid var(--border);display:block;touch-action:none;"></canvas>
+      <canvas id="mobileTopoCanvas" width="640" height="320" style="width:100%;height:260px;background:#ffffff;border-radius:8px;border:1px solid var(--border);display:block;touch-action:none;"></canvas>
       <div style="font-size:10.5px;color:var(--text-muted);margin-top:5px;text-align:center;">
         Tap any node to inspect or jump to LAN &amp; Control / Geiger Finder
       </div>
@@ -664,11 +668,11 @@
         <button class="btn btn-primary" style="flex:1" onclick="refreshMobileSecurityPosture()">↻ Audit Security &amp; IPv6</button>
         <button class="btn btn-amber" style="flex:1" onclick="mobileCameraSweep()">📷 ONVIF &amp; Camera RF Sweep</button>
       </div>
-      <div id="mobileCameraSweepOut" style="display:none;margin-top:8px;font-family:var(--mono);font-size:10.5px;color:#cbd5e1;background:#070a10;padding:8px;border-radius:6px;border:1px solid var(--border);max-height:160px;overflow-y:auto;"></div>
+      <div id="mobileCameraSweepOut" style="display:none;margin-top:8px;font-family:var(--mono);font-size:10.5px;color:#374151;background:#ffffff;padding:8px;border-radius:6px;border:1px solid var(--border);max-height:160px;overflow-y:auto;"></div>
     </div>
 
     <!-- Boltzmann-Ranked Priority Detection Hypotheses (/api/hypotheses) -->
-    <div class="m-card highlight-purple" style="border-left: 3px solid #a855f7;">
+    <div class="m-card highlight-purple" style="border-left: 3px solid #7e22ce;">
       <div class="card-top">
         <div>
           <div class="card-title">🧠 Priority Detection Hypotheses</div>
@@ -726,7 +730,7 @@
         </div>
       </div>
       <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
-        <a href="/download/Netwide-Mobile.apk" download class="btn btn-emerald" style="flex:1;padding:10px;">⬇ Download Netwide-Mobile.apk</a>
+        <a id="btnDownloadApk" href="/download/Netwide-Mobile.apk" onclick="downloadApk();return false;" class="btn btn-emerald" style="flex:1;padding:10px;text-decoration:none;">⬇ Download Netwide-Mobile.apk</a>
         <button class="btn btn-primary" onclick="exportDesktopReport()">📄 Export Forensic Report</button>
       </div>
       <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
@@ -826,6 +830,150 @@
     </div>
   </section>
 
+  <!-- Ops: Offensive + Spore/Sovereign Peak + capability discovery (desktop parity) -->
+  <section id="view-ops" class="tab-view">
+    <div class="m-card" style="border-color:#b91c1c;">
+      <div class="card-top">
+        <div>
+          <div class="card-title">🔥 Authorized Offensive Workbench</div>
+          <div style="font-size:11px;color:var(--text-dim);margin-top:3px;">Scoped, dry-run, evidence-backed. No exploit payloads or stealth evasion. Test only systems you own or are explicitly authorized to assess.</div>
+        </div>
+      </div>
+
+      <label style="display:block;margin-top:10px;">Target(s), comma separated</label>
+      <input id="offTarget" class="m-input" value="192.168.12.10" placeholder="192.0.2.10, host.lab">
+      <label style="display:block;margin-top:8px;">Authorized scope (CIDR/host/wildcard), comma separated</label>
+      <input id="offScope" class="m-input" value="192.168.12.0/24" placeholder="192.168.12.0/24, *.lab.local">
+
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin:10px 0;font-size:12px;">
+        <label><input id="offAuthorized" type="checkbox"> I own / am authorized</label>
+        <label><input id="offConfirm" type="checkbox"> Confirm risky / state-changing</label>
+        <label><input id="offDryRun" type="checkbox" checked> Dry-run first</label>
+      </div>
+
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+        <button class="btn" onclick="refreshOffensiveActions()">Reload vocabulary</button>
+        <button class="btn btn-primary" onclick="offensivePlan()">Plan</button>
+        <button class="btn btn-primary" onclick="offensiveCampaign()">Campaign</button>
+        <button class="btn" onclick="sporeRefresh()">Spore status</button>
+      </div>
+
+      <textarea id="offActionInput" class="m-input" rows="3" style="width:100%;margin-bottom:8px;font-family:var(--mono);">{"action":"port-scan","ports":[22,80,443],"max_ports":1024,"requests_per_second":5}</textarea>
+      <textarea id="offCampaignInput" class="m-input" rows="5" style="width:100%;margin-bottom:8px;font-family:var(--mono);">{"name":"authorized review","steps":[{"id":"discover","action":"port-scan","targets":["192.168.12.10"],"ports":[22,80,443]},{"id":"ssh","action":"ssh-audit","targets":["192.168.12.10"],"depends_on":["discover"],"confirm":true}],"max_total_targets":32,"max_total_ports":4096,"max_total_requests":10000}</textarea>
+
+      <div style="margin:10px 0;padding:10px;border:1px solid var(--border);border-radius:9px;">
+        <div class="card-title" style="margin-bottom:7px;">Real scan / probe / knock controls</div>
+        <input id="offPorts" class="m-input" value="22,80,443,445,8080" placeholder="ports" style="margin-bottom:6px;">
+        <div style="display:flex;gap:6px;margin-bottom:6px;">
+          <input id="offStartPort" class="m-input" value="1" type="number" min="1" max="65535">
+          <input id="offEndPort" class="m-input" value="1024" type="number" min="1" max="65535">
+          <input id="offMaxPorts" class="m-input" value="1024" type="number" min="1" max="65535">
+        </div>
+        <input id="offTimeout" class="m-input" value="3" type="number" min="0.05" max="300" step="0.05" style="margin-bottom:6px;">
+        <select id="offHttpMethod" class="m-input" style="margin-bottom:6px;"><option>GET</option><option>HEAD</option><option>OPTIONS</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option></select>
+        <input id="offHttpPath" class="m-input" value="/" style="margin-bottom:6px;">
+        <input id="offHttpBody" class="m-input" value="" placeholder="optional body / JSON" style="margin-bottom:6px;">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="offensivePortScan()">TCP range scan</button>
+          <button class="btn btn-primary" onclick="offensiveNmap()">Nmap scan</button>
+          <button class="btn btn-primary" onclick="offensiveKnock()">Port knock</button>
+          <button class="btn btn-primary" onclick="offensiveHttp()">HTTP probe</button>
+        </div>
+      </div>
+
+      <div style="margin-bottom:8px;">
+        <div class="card-title" style="margin-bottom:6px;">Offline replay / differential proof</div>
+        <textarea id="offReplayInput" class="m-input" rows="5" style="width:100%;margin-bottom:6px;font-family:var(--mono);">{"action":"ssh-audit","result":{}}</textarea>
+        <button class="btn btn-primary" onclick="offensiveReplay()" style="margin-bottom:6px;">Replay + synthesize rules</button>
+        <textarea id="offDiffInput" class="m-input" rows="4" style="width:100%;margin-bottom:6px;font-family:var(--mono);">{"before":{},"after":{},"action":"port-scan"}</textarea>
+        <button class="btn" onclick="offensiveDiff()">Diff baseline vs hardened</button>
+      </div>
+
+      <pre id="offensiveOutput" style="max-height:300px;overflow:auto;white-space:pre-wrap;background:#0a1019;border:1px solid var(--border);border-radius:9px;padding:10px;font-size:11px;font-family:var(--mono);margin-top:8px;">Ready. Load real action vocabulary or compile a safe plan.</pre>
+    </div>
+
+    <div class="m-card">
+      <div class="card-top">
+        <div class="card-title">Spore Tier VI + Sovereign Peak</div>
+        <span id="sporeStatusTag" class="pill">Native</span>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;">
+        <input id="sporeN" class="m-input" value="4" type="number" min="1" max="256" style="width:70px;">
+        <input id="sporeScale" class="m-input" value="1" type="number" step="0.1" style="width:80px;">
+        <input id="sporeTheta" class="m-input" value="0,0.1,0.2,0.3" style="min-width:170px;">
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+        <button class="btn btn-primary" onclick="sporeGyroid()">Gyroid SDF</button>
+        <button class="btn btn-primary" onclick="sporeKuramoto()">Kuramoto</button>
+        <button class="btn" onclick="downloadSporeStl()">Build + download STL</button>
+        <button class="btn" onclick="sporePeakStatus()">Sovereign Peak status</button>
+      </div>
+      <textarea id="sporePeakCapsule" class="m-input" rows="4" style="width:100%;margin-bottom:6px;font-family:var(--mono);">{}</textarea>
+      <button class="btn" onclick="sporePeakVerify()" style="margin-bottom:6px;">Verify Ed25519 capsule</button>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0;">
+        <input id="sporePeakPath" class="m-input" placeholder="local payload path for signing">
+        <input id="sporePeakNode" class="m-input" value="netwide">
+        <input id="sporePeakEpoch" class="m-input" type="number" min="1" value="1">
+        <input id="sporeAdminToken" class="m-input" type="password" placeholder="X-Admin-Token">
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+        <button class="btn" onclick="sporePeakSign()">Sign local capsule (admin)</button>
+        <button class="btn" onclick="sporePeakIngest()">Verify + ingest (admin)</button>
+      </div>
+      <select id="sporeNativeRoute" class="m-input" style="margin-bottom:6px;"><option>/api/spore/tier-vi/check-bbt</option><option>/api/spore/tier-vi/aagc-step</option><option>/api/spore/tier-vi/stft</option><option>/api/spore/tier-vi/latent-project</option><option>/api/spore/tier-vi/qpop</option><option>/api/spore/tier-vi/harmonic-sdf</option><option>/api/spore/tier-vi/gyroid-sdf</option><option>/api/spore/tier-vi/marching-cubes</option></select>
+      <textarea id="sporeNativeBody" class="m-input" rows="3" style="width:100%;margin:6px 0;font-family:var(--mono);">{}</textarea>
+      <button class="btn" onclick="sporeCallNative()">Call real native Spore API</button>
+      <pre id="sporeOutput" style="max-height:300px;overflow:auto;white-space:pre-wrap;background:#0a1019;border:1px solid var(--border);border-radius:9px;padding:10px;font-size:11px;font-family:var(--mono);margin-top:10px;">Spore native engine ready.</pre>
+    </div>
+
+    <div class="m-card">
+      <div class="card-title" style="margin-bottom:7px;">Capability &amp; endpoint discovery</div>
+      <div style="font-size:11px;color:var(--text-dim);margin-bottom:7px;">Reads <span style="font-family:var(--mono);">/api/capabilities</span> and <span style="font-family:var(--mono);">/api/endpoints</span> on your connected Netwide node (API_BASE-prefixed).</div>
+      <button class="btn btn-primary" onclick="refreshCapabilities()">Refresh capabilities + endpoint inventory</button>
+      <pre id="opsCapabilities" style="max-height:320px;overflow:auto;white-space:pre-wrap;background:#0a1019;border:1px solid var(--border);border-radius:9px;padding:10px;font-size:11px;font-family:var(--mono);margin-top:10px;">Not loaded. Connect a Netwide node, then refresh.</pre>
+    </div>
+  </section>
+
+
+  <!-- ==================== TAB 7: INTEGRATIONS ==================== -->
+  <section id="view-integrations" class="tab-view">
+    <div class="section-header">
+      <div class="section-title">Integrated Systems</div>
+      <div class="section-subtitle">Airwave, Wave Lens, SUM Organism, Systems-Update-Protocol, Tension Cube</div>
+    </div>
+    <div class="m-card highlight-sky">
+      <div class="m-card-title">Integration Status <button class="btn" onclick="loadIntegrationStatus()" style="float:right;padding:2px 8px;">Refresh</button></div>
+      <div id="integrationStatusBox" class="mono" style="font-size:11px;white-space:pre-wrap;color:var(--text-dim);">Loading…</div>
+    </div>
+    <div class="m-card">
+      <div class="m-card-title">Airwave — Encrypted Carrierless Messaging</div>
+      <div style="font-size:12px;color:var(--text-dim);margin-bottom:8px;">Generates real local identities (Ed25519/X25519), seals bundles, and decodes/opens bundles via live backend API.</div>
+      <label class="small-label">Local Number (E.164)</label>
+      <input id="airwaveNumber" class="field" value="+15550000001" />
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;"><button class="btn btn-primary" onclick="airwaveKeygen()">Generate Identity</button></div>
+      <label class="small-label" style="margin-top:8px;">Identity (private JSON, kept on-device)</label>
+      <textarea id="airwaveIdentity" class="field mono" style="min-height:90px;"></textarea>
+      <label class="small-label" style="margin-top:8px;">Recipient Card (public)</label>
+      <textarea id="airwaveCard" class="field mono" style="min-height:80px;"></textarea>
+      <label class="small-label" style="margin-top:8px;">Message</label>
+      <textarea id="airwaveBody" class="field" style="min-height:70px;">Netwide field report: secure check-in.</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;"><button class="btn btn-emerald" onclick="airwaveSeal()">Seal Bundle</button><button class="btn" onclick="airwaveOpen()">Open Bundle</button><button class="btn" onclick="airwaveDecodeText()">Decode Text Chunks</button></div>
+      <label class="small-label" style="margin-top:8px;">Bundle / Text Chunks</label>
+      <textarea id="airwaveBundle" class="field mono" style="min-height:120px;"></textarea>
+      <div id="airwaveResult" class="mono" style="font-size:11px;white-space:pre-wrap;color:var(--text-dim);margin-top:8px;"></div>
+    </div>
+    <div class="m-card">
+      <div class="m-card-title">Tension Cube Log (integrated artifact)</div>
+      <div id="tensionCubeBox" class="mono" style="font-size:11px;white-space:pre-wrap;color:var(--text-dim);">Loading…</div>
+      <button class="btn" style="margin-top:8px;" onclick="loadTensionCube()">Reload Log</button>
+    </div>
+    <div class="m-card">
+      <div class="m-card-title">Wave Lens / Systems-Update-Protocol / SUM Organism</div>
+      <div style="font-size:12px;color:var(--text-dim);margin-bottom:8px;">Status reported from real files on this node.</div>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;"><button class="btn" onclick="loadWaveLensStatus()">Wave Lens Status</button><button class="btn" onclick="loadSupStatus()">Systems-Update-Protocol Status</button><button class="btn" onclick="loadSumStatus()">SUM Organism Status</button></div>
+      <div id="integrationDetail" class="mono" style="font-size:11px;white-space:pre-wrap;color:var(--text-dim);margin-top:8px;"></div>
+    </div>
+  </section>
 </main>
 
 <div id="mobileToast"></div>
@@ -847,6 +995,15 @@
   <button class="nav-item" onclick="switchMobileTab('areascan', this)">
     <span class="nav-icon">◈</span>
     <span>Map &amp; alert</span>
+  </button>
+  <button class="nav-item" onclick="switchMobileTab('ops', this)">
+    <span class="nav-icon">🔥</span>
+    <span>Ops</span>
+  </button>
+
+  <button class="nav-item" onclick="switchMobileTab('integrations', this)">
+    <span class="nav-icon">🧩</span>
+    <span>Integrations</span>
   </button>
   <button class="nav-item" onclick="switchMobileTab('setup', this)">
     <span class="nav-icon">⚙</span>
@@ -901,6 +1058,10 @@
     if (btnEl) btnEl.classList.add('active');
     if (tabId === 'geiger') {
       drawGeigerCanvas();
+    } else if (tabId === 'ops') {
+      refreshCapabilities();
+      sporeRefresh();
+      refreshOffensiveActions();
     } else if (tabId === 'areascan') {
       drawMobileTopology();
       refreshMobileSecurityPosture();
@@ -1041,20 +1202,30 @@
     if (mSubBadge && mSubBtn) {
       if (sub.tier === 'enterprise') {
         mSubBadge.textContent = '👑 ENT';
-        mSubBtn.style.borderColor = '#10b981';
-        mSubBtn.style.color = '#34d399';
+        mSubBtn.style.borderColor = '#047857';
+        mSubBtn.style.color = '#047857';
       } else if (sub.tier === 'pro') {
-        mSubBadge.textContent = '⚡ PRO';
-        mSubBtn.style.borderColor = '#38bdf8';
-        mSubBtn.style.color = '#38bdf8';
+        if (sub.is_trial || sub.plan === 'trial') {
+          mSubBadge.textContent = '⏳ TRIAL';
+          mSubBtn.style.borderColor = '#b45309';
+          mSubBtn.style.color = '#92400e';
+        } else {
+          mSubBadge.textContent = '⚡ PRO';
+          mSubBtn.style.borderColor = '#0369a1';
+          mSubBtn.style.color = '#0369a1';
+        }
+      } else if (sub.tier === 'expired' || sub.trial_expired) {
+        mSubBadge.textContent = '⚠️ EXPIRED';
+        mSubBtn.style.borderColor = '#b91c1c';
+        mSubBtn.style.color = '#b91c1c';
       } else {
-        mSubBadge.textContent = '💎 FREE';
-        mSubBtn.style.borderColor = '#a78bfa';
-        mSubBtn.style.color = '#e9d5ff';
+        mSubBadge.textContent = '⏳ TRIAL';
+        mSubBtn.style.borderColor = '#b45309';
+        mSubBtn.style.color = '#92400e';
       }
     }
     if (setupSubLine && sub.tier_name) {
-      setupSubLine.textContent = `${sub.tier_name} (${sub.plan ? sub.plan.toUpperCase() : 'FREE'}) • ${sub.expires_human || ''}`;
+      setupSubLine.textContent = `${sub.tier_name} (${sub.plan ? sub.plan.toUpperCase() : 'TRIAL'}) • ${sub.expires_human || ''}`;
     }
 
     // 1. Universal Hidden De-Cloaker List
@@ -1096,7 +1267,7 @@
               </div>
             </div>
             <div class="proof-box">
-              <strong style="color:#38bdf8;">8-Stage Proof:</strong> ${h.silicon_proof || ''}
+              <strong style="color:#0369a1;">8-Stage Proof:</strong> ${h.silicon_proof || ''}
             </div>
             ${isRf ? `<div style="margin-top:8px;">
               <button class="btn btn-primary" style="width:100%" onclick="trackInGeiger('${h.identifier}')">◎ Walk-Around Geiger Track (${h.identifier})</button>
@@ -1240,7 +1411,7 @@
       const upPct = d.uptime_24h_pct != null ? d.uptime_24h_pct : (d.is_online ? 100 : 0);
       const p24Bars = p24.length ? p24.map(slot => {
         const bg = slot.status === 'ONLINE'
-          ? ((slot.avg_rtt_ms || 0) > 60 ? '#f59e0b' : '#10b981')
+          ? ((slot.avg_rtt_ms || 0) > 60 ? '#b45309' : '#047857')
           : 'rgba(255,255,255,0.08)';
         return `<div title="${slot.hour}: ${slot.status}" style="flex:1;height:8px;border-radius:2px;background:${bg};"></div>`;
       }).join('') : '';
@@ -1259,7 +1430,7 @@
         <div class="m-card ${isQuarantined ? 'highlight-red' : (d.is_gateway ? 'highlight-emerald' : 'highlight-sky')}">
           <div class="card-top" style="cursor:pointer;" onclick="openMobileInspector('${d.ip}')">
             <div style="display:flex;gap:10px;align-items:center;">
-              <img src="/api/device-image/${d.ip}" alt="Icon" style="width:32px;height:32px;object-fit:contain;border-radius:6px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);padding:2px;" onerror="this.style.display='none'" />
+              <img src="${API_BASE}/api/device-image/${d.ip}" alt="Icon" style="width:32px;height:32px;object-fit:contain;border-radius:6px;background:rgba(15,23,42,0.04);border:1px solid rgba(255,255,255,0.08);padding:2px;" onerror="this.style.display='none'" />
               <div>
                 <div class="card-title">${name}</div>
                 <div class="card-mono">${d.ip} • ${d.mac}</div>
@@ -1283,21 +1454,21 @@
             </div>
             <div class="meta-item">
               <span class="meta-k">RTT / Throughput</span>
-              <span class="meta-v">${d.rtt_ms != null ? d.rtt_ms + ' ms' : '—'} • <span style="color:#38bdf8;">${rateKbps} KB/s (${pps} pps)</span></span>
+              <span class="meta-v">${d.rtt_ms != null ? d.rtt_ms + ' ms' : '—'} • <span style="color:#0369a1;">${rateKbps} KB/s (${pps} pps)</span></span>
             </div>
           </div>
           ${(doms || ja3 || synSig) ? `
             <div class="proof-box" style="margin-top:6px;font-size:10.5px;">
-              ${doms ? `<div><strong style="color:#38bdf8;">Live Wire Domains:</strong> <span class="card-mono">${doms}</span></div>` : ''}
-              ${ja3 ? `<div><strong style="color:#a78bfa;">TLS JA3:</strong> <span class="card-mono">${ja3}</span></div>` : ''}
-              ${synSig ? `<div><strong style="color:#34d399;">p0f TCP SYN:</strong> <span class="card-mono">${synSig}</span></div>` : ''}
+              ${doms ? `<div><strong style="color:#0369a1;">Live Wire Domains:</strong> <span class="card-mono">${doms}</span></div>` : ''}
+              ${ja3 ? `<div><strong style="color:#6d28d9;">TLS JA3:</strong> <span class="card-mono">${ja3}</span></div>` : ''}
+              ${synSig ? `<div><strong style="color:#047857;">p0f TCP SYN:</strong> <span class="card-mono">${synSig}</span></div>` : ''}
             </div>
           ` : ''}
           ${p24Bars ? `
             <div style="margin-top:8px;">
               <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-muted);margin-bottom:3px;">
                 <span>24h Presence Timeline</span>
-                <span style="color:#34d399;font-family:var(--mono);">${upPct}% Uptime</span>
+                <span style="color:#047857;font-family:var(--mono);">${upPct}% Uptime</span>
               </div>
               <div style="display:flex;gap:2px;">${p24Bars}</div>
             </div>
@@ -1617,7 +1788,7 @@
         const rtt = ana.subnet_rtt_24h || {};
         bodyEl.innerHTML = `
           <div><strong>5-Pillar Breakdown:</strong> ${pillars || 'All checks nominal'}</div>
-          <div style="margin-top:4px;"><strong>IPv6 Dual-Stack (/api/ipv6/audit):</strong> Grade <strong style="color:#38bdf8;">${v6.security_grade || 'A'}</strong> • RFC 8981 Privacy: <strong>${v6.privacy_extensions_active ? 'ACTIVE' : 'EUI-64'}</strong> • Routers: ${(v6.ipv6_routers || []).length}</div>
+          <div style="margin-top:4px;"><strong>IPv6 Dual-Stack (/api/ipv6/audit):</strong> Grade <strong style="color:#0369a1;">${v6.security_grade || 'A'}</strong> • RFC 8981 Privacy: <strong>${v6.privacy_extensions_active ? 'ACTIVE' : 'EUI-64'}</strong> • Routers: ${(v6.ipv6_routers || []).length}</div>
           <div style="margin-top:4px;"><strong>24h SQLite RTT (${rtt.samples || 0} samples):</strong> Avg ${rtt.avg_rtt_ms ?? '--'} ms • ${ana.online_devices || 0}/${ana.total_devices || 0} Online</div>
         `;
       }
@@ -1633,7 +1804,7 @@
     try {
       const data = await apiFetch('/api/hypotheses?limit=12');
       const hyps = data.hypotheses || [];
-      const sevCol = s => s === 'CRITICAL' ? '#ef4444' : s === 'HIGH' ? '#f59e0b' : s === 'MEDIUM' ? '#eab308' : '#34d399';
+      const sevCol = s => s === 'CRITICAL' ? '#b91c1c' : s === 'HIGH' ? '#b45309' : s === 'MEDIUM' ? '#a16207' : '#047857';
       if (!hyps.length) {
         listEl.innerHTML = '<div style="font-size:11.5px;color:var(--text-muted);padding:4px 0;">No active hypotheses — network is quiet and nominal.</div>';
         return;
@@ -1641,13 +1812,13 @@
       listEl.innerHTML = hyps.map(h => {
         const ev = Math.round((h.impact || 0) * (h.probability || 0) * 100);
         return `
-          <div style="background:#070a10;border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:11.5px;">
+          <div style="background:#ffffff;border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:11.5px;">
             <div style="display:flex;justify-content:space-between;gap:6px;align-items:center;">
               <span style="font-weight:700;color:${sevCol(h.severity)};">${h.severity}</span>
               <span class="card-mono" style="font-size:10px;color:var(--text-muted);">p=${h.probability} • EV ${ev}%</span>
             </div>
             <div style="margin-top:3px;color:var(--text-main);font-weight:500;">${h.title}</div>
-            <div style="color:#38bdf8;margin-top:3px;font-size:11px;">→ ${h.suggested_action}</div>
+            <div style="color:#0369a1;margin-top:3px;font-size:11px;">→ ${h.suggested_action}</div>
           </div>
         `;
       }).join('');
@@ -1743,7 +1914,7 @@
 
     mobileTopoNodes = [];
     const gw = (appState.devices || []).find(d => d.is_gateway) || { ip: '192.168.12.1', display_name: '5G Gateway' };
-    mobileTopoNodes.push({ x: cx, y: cy, r: 16, color: '#10b981', label: gw.custom_name || '5G Gateway', ip: gw.ip, type: 'gw' });
+    mobileTopoNodes.push({ x: cx, y: cy, r: 16, color: '#047857', label: gw.custom_name || '5G Gateway', ip: gw.ip, type: 'gw' });
 
     const devs = (appState.devices || []).filter(d => !d.is_gateway && (mobileTopoMode !== 'online' || d.is_online));
     devs.forEach((d, i) => {
@@ -1751,7 +1922,7 @@
       const rad = d.is_online ? 96 : 132;
       const nx = cx + Math.cos(angle) * rad;
       const ny = cy + Math.sin(angle) * rad;
-      const col = d.is_quarantined ? '#ef4444' : (d.is_online ? '#38bdf8' : '#64748b');
+      const col = d.is_quarantined ? '#b91c1c' : (d.is_online ? '#0369a1' : '#4b5b70');
 
       ctx.strokeStyle = d.is_online ? 'rgba(56, 189, 248, 0.35)' : 'rgba(100, 116, 139, 0.18)';
       ctx.lineWidth = d.is_online ? 1.5 : 1;
@@ -1777,7 +1948,7 @@
         ctx.lineTo(nx, ny);
         ctx.stroke();
         ctx.setLineDash([]);
-        mobileTopoNodes.push({ x: nx, y: ny, r: 7, color: ap.is_hidden ? '#ef4444' : '#f59e0b', label: (ap.ssid || ap.bssid).slice(0, 12), bssid: ap.bssid, type: 'rf' });
+        mobileTopoNodes.push({ x: nx, y: ny, r: 7, color: ap.is_hidden ? '#b91c1c' : '#b45309', label: (ap.ssid || ap.bssid).slice(0, 12), bssid: ap.bssid, type: 'rf' });
       });
     }
 
@@ -1786,7 +1957,7 @@
       ctx.beginPath();
       ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#e2e8f0';
+      ctx.fillStyle = '#1e293b';
       ctx.font = '10px monospace';
       ctx.textAlign = 'center';
       ctx.fillText(n.label, n.x, n.y + n.r + 11);
@@ -1873,7 +2044,7 @@
 
     const dbmEl = document.getElementById('geigerDbmValue');
     dbmEl.textContent = `${dbm} dBm`;
-    dbmEl.style.color = dbm >= -55 ? '#ef4444' : (dbm >= -70 ? '#f59e0b' : '#38bdf8');
+    dbmEl.style.color = dbm >= -55 ? '#b91c1c' : (dbm >= -70 ? '#b45309' : '#0369a1');
 
     const pct = Math.max(5, Math.min(100, Math.round((dbm + 95) * (100 / 60))));
     document.getElementById('geigerBarFill').style.width = pct + '%';
@@ -1928,7 +2099,7 @@
       ctx.moveTo(0, y);
       ctx.lineTo(w, y);
       ctx.stroke();
-      ctx.fillStyle = '#64748b';
+      ctx.fillStyle = '#4b5b70';
       ctx.font = '10px monospace';
       ctx.fillText(level + ' dBm', 6, y - 3);
     });
@@ -1946,7 +2117,7 @@
     ctx.setLineDash([]);
 
     // RSSI waveform
-    ctx.strokeStyle = '#38bdf8';
+    ctx.strokeStyle = '#0369a1';
     ctx.lineWidth = 2.5;
     ctx.beginPath();
     geigerHistory.forEach((val, idx) => {
@@ -2090,7 +2261,7 @@
       }
       const tls = d.tls || {};
       if (out) {
-        out.innerHTML = `<strong style="color:#38bdf8;">${d.domain}</strong> — Grade <strong>${d.security_grade} (${d.security_score}/100)</strong><br>` +
+        out.innerHTML = `<strong style="color:#0369a1;">${d.domain}</strong> — Grade <strong>${d.security_grade} (${d.security_score}/100)</strong><br>` +
           `IPv4: ${(d.ipv4_addresses || []).join(', ') || '—'} • IPv6: ${(d.ipv6_addresses || []).slice(0,2).join(', ') || '—'}<br>` +
           `TLS: ${tls.protocol || 'Closed'} (${tls.cipher_suite || '—'}) • Issuer: ${tls.issuer_org || tls.issuer_cn || '—'}<br>` +
           `SPF: ${d.spf_present ? '✓' : '✕'} • DMARC: ${d.dmarc_present ? '✓' : '✕'} • HTTP/3: ${(d.http || {}).http3_supported ? 'YES' : 'No'}`;
@@ -2111,7 +2282,7 @@
         return;
       }
       if (out) {
-        out.innerHTML = `<strong style="color:#34d399;">${d.cidr}</strong> (${d.ip_class} • ${d.scope})<br>` +
+        out.innerHTML = `<strong style="color:#047857;">${d.cidr}</strong> (${d.ip_class} • ${d.scope})<br>` +
           `Range: ${d.first_usable} &rarr; ${d.last_usable} (<strong>${Number(d.usable_hosts).toLocaleString()}</strong> hosts) • Mask: ${d.netmask}`;
       }
     } catch (e) {
@@ -2142,7 +2313,7 @@
       const rows = d.results || [];
       if (out) {
         out.innerHTML = rows.length
-          ? rows.map(x => `<strong style="color:#38bdf8;">${x.unmasked_mac || x.oui_prefix || x.mac || ''}</strong> &rarr; <strong>${x.vendor || ''}</strong> (${x.registry_type || 'MA-L'})`).join('<br>')
+          ? rows.map(x => `<strong style="color:#0369a1;">${x.unmasked_mac || x.oui_prefix || x.mac || ''}</strong> &rarr; <strong>${x.vendor || ''}</strong> (${x.registry_type || 'MA-L'})`).join('<br>')
           : 'No matching IEEE OUI or EUI-64 records found.';
       }
     } catch (e) {
@@ -2158,7 +2329,7 @@
       const d = await r.json();
       const socks = (d.listening_sockets || []).slice(0, 12);
       if (out) {
-        out.innerHTML = `<strong style="color:#34d399;">Listening Daemons (${d.listening_count || 0} total • ${d.lan_exposed_count || 0} LAN-Exposed):</strong><br>` +
+        out.innerHTML = `<strong style="color:#047857;">Listening Daemons (${d.listening_count || 0} total • ${d.lan_exposed_count || 0} LAN-Exposed):</strong><br>` +
           socks.map(s => `${s.proto} <strong>${s.bind_address}:${s.port}</strong> &mdash; ${s.process || 'kernel'} (${s.scope})`).join('<br>');
       }
       showToast(`Loaded ${d.listening_count || 0} listening sockets`);
@@ -2185,12 +2356,12 @@
             const pillEl = document.getElementById('magStatusPill');
             if (ut > 75) {
               verdictEl.textContent = '⚠ ELEVATED EM / FERROMAGNETIC FIELD';
-              verdictEl.style.color = '#ef4444';
+              verdictEl.style.color = '#b91c1c';
               pillEl.className = 'pill pill-red';
               pillEl.textContent = 'HIGH FLUX ALERT';
             } else {
               verdictEl.textContent = 'Normal Geomagnetic Baseline';
-              verdictEl.style.color = '#34d399';
+              verdictEl.style.color = '#047857';
               pillEl.className = 'pill pill-sky';
               pillEl.textContent = 'SENSOR ACTIVE';
             }
@@ -2255,7 +2426,7 @@
     const sub = (appState && appState.subscription) || {};
     const curEl = document.getElementById('mSubCurrentTier');
     if (curEl) {
-      curEl.textContent = `${sub.tier_name || 'Community Edition'} (${sub.badge || 'FREE'}) • ${sub.expires_human || ''}`;
+      curEl.textContent = `${sub.tier_name || '7-Day Free Trial'} (${sub.badge || '7-DAY TRIAL'}) • ${sub.expires_human || ''}`;
     }
   }
 
@@ -2365,7 +2536,7 @@
   async function mobileDeactivateLicense() {
     try {
       await fetch(API_BASE + '/api/subscription/deactivate', { method: 'POST' });
-      showToast('Reverted to Community Edition (Free Tier)');
+      showToast('Deactivated active license key');
       await fetchMobileState();
       closeMobileSubscriptionModal();
     } catch (e) {}
@@ -2443,7 +2614,7 @@
     document.getElementById('mInspSubtitle').textContent = `${d.ip} • ${d.mac} • ${d.vendor || 'Unknown'}`;
     const imgEl = document.getElementById('mInspImg');
     if (imgEl) {
-      imgEl.src = `/api/device-image/${d.ip}`;
+      imgEl.src = `${API_BASE}/api/device-image/${d.ip}`;
       imgEl.style.display = 'block';
     }
     document.getElementById('mInspConfidence').textContent = `${d.confidence_score || 95}% Confidence`;
@@ -2488,7 +2659,7 @@
       if (isRoku) {
         remHtml += `
           <div style="margin-bottom:8px;">
-            <div style="font-size:11px;color:#38bdf8;font-weight:700;margin-bottom:4px;">📺 Smart TV Remote &amp; Channels</div>
+            <div style="font-size:11px;color:#0369a1;font-weight:700;margin-bottom:4px;">📺 Smart TV Remote &amp; Channels</div>
             <button class="btn btn-primary" onclick="openMobileRokuRemote('${d.ip}', '${name.replace(/'/g, '')}')">Open D-Pad Touch Remote</button>
             <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:6px;">
               <button class="btn" onclick="launchMobileRokuChannel('12')">▶ Netflix</button>
@@ -2536,13 +2707,13 @@
     if (modal) modal.style.display = 'none';
   }
 
-  function appendMobileConsole(txt, color = '#38bdf8') {
+  function appendMobileConsole(txt, color = '#0369a1') {
     const wrap = document.getElementById('mInspConsoleWrap');
     const pre = document.getElementById('mInspConsolePre');
     if (!wrap || !pre) return;
     wrap.style.display = 'block';
     const ts = new Date().toLocaleTimeString();
-    pre.innerHTML = `<span style="color:#64748b;">[${ts}]</span> <span style="color:${color};">${txt}</span>\n\n` + pre.innerHTML;
+    pre.innerHTML = `<span style="color:#4b5b70;">[${ts}]</span> <span style="color:${color};">${txt}</span>\n\n` + pre.innerHTML;
   }
 
   function clearMobileInspConsole() {
@@ -2606,10 +2777,10 @@
         `&bull; Min: ${res.min_ms || 0} ms | Avg: ${res.avg_ms || 0} ms | Max: ${res.max_ms || 0} ms\n` +
         `&bull; Jitter: ${res.jitter_ms || 0} ms | Packet Loss: ${res.loss_pct || 0}%\n` +
         `&bull; Individual Samples: ${(res.samples || []).join(', ')} ms`,
-        '#34d399'
+        '#047857'
       );
     } catch (e) {
-      appendMobileConsole(`Ping burst failed: ${e}`, '#ef4444');
+      appendMobileConsole(`Ping burst failed: ${e}`, '#b91c1c');
     }
   }
 
@@ -2622,9 +2793,9 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ip: activeInspIp })
       });
-      appendMobileConsole(`MTR Path Trace (${activeInspIp}):\n${res.output || 'Trace completed with 0 hops recorded.'}`, '#38bdf8');
+      appendMobileConsole(`MTR Path Trace (${activeInspIp}):\n${res.output || 'Trace completed with 0 hops recorded.'}`, '#0369a1');
     } catch (e) {
-      appendMobileConsole(`MTR trace failed: ${e}`, '#ef4444');
+      appendMobileConsole(`MTR trace failed: ${e}`, '#b91c1c');
     }
   }
 
@@ -2641,10 +2812,10 @@
       appendMobileConsole(
         `Port Audit (${activeInspIp}): Found ${ports.length} Open TCP Ports:\n` +
         (ports.length ? ports.join(', ') : 'None (Host is operating in stealth mode)'),
-        ports.length ? '#34d399' : '#94a3b8'
+        ports.length ? '#047857' : '#475569'
       );
     } catch (e) {
-      appendMobileConsole(`Port scan failed: ${e}`, '#ef4444');
+      appendMobileConsole(`Port scan failed: ${e}`, '#b91c1c');
     }
   }
 
@@ -2657,9 +2828,9 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ip: activeInspIp })
       });
-      appendMobileConsole(`Nmap Service Audit:\n${res.raw_nmap_output || res.summary || 'Service scan complete.'}`, '#34d399');
+      appendMobileConsole(`Nmap Service Audit:\n${res.raw_nmap_output || res.summary || 'Service scan complete.'}`, '#047857');
     } catch (e) {
-      appendMobileConsole(`Nmap audit failed: ${e}`, '#ef4444');
+      appendMobileConsole(`Nmap audit failed: ${e}`, '#b91c1c');
     }
   }
 
@@ -2678,10 +2849,10 @@
         `&bull; HASSH Fingerprint: ${res.hassh || 'N/A'}\n` +
         `&bull; KEX Algorithms: ${(res.kex_algorithms || []).join(', ') || 'N/A'}\n` +
         `&bull; Ciphers: ${(res.encryption_ciphers || []).join(', ') || 'N/A'}`,
-        '#38bdf8'
+        '#0369a1'
       );
     } catch (e) {
-      appendMobileConsole(`SSH audit failed: ${e}`, '#ef4444');
+      appendMobileConsole(`SSH audit failed: ${e}`, '#b91c1c');
     }
   }
 
@@ -2699,10 +2870,10 @@
         `&bull; Dialect: ${res.dialect || 'Closed'}\n` +
         `&bull; Signing Required: ${res.signing_required ? 'YES (Hardened)' : 'NO (Vulnerable to relay attacks)'}\n` +
         `&bull; Server GUID: ${res.server_guid || 'N/A'}`,
-        res.signing_required ? '#34d399' : '#f59e0b'
+        res.signing_required ? '#047857' : '#b45309'
       );
     } catch (e) {
-      appendMobileConsole(`SMB audit failed: ${e}`, '#ef4444');
+      appendMobileConsole(`SMB audit failed: ${e}`, '#b91c1c');
     }
   }
 
@@ -2720,10 +2891,10 @@
         `&bull; RTT: ${res.rtt_ms || '—'} ms\n` +
         `&bull; DNSSEC Validated: ${res.dnssec_validation ? 'YES (Cryptographically Signed)' : 'NO'}\n` +
         `&bull; DoH / DoT Capable: ${res.doh_dot_supported ? 'YES' : 'Standard UDP/53'}`,
-        '#34d399'
+        '#047857'
       );
     } catch (e) {
-      appendMobileConsole(`DNS audit failed: ${e}`, '#ef4444');
+      appendMobileConsole(`DNS audit failed: ${e}`, '#b91c1c');
     }
   }
 
@@ -2742,10 +2913,10 @@
         `&bull; Clock Offset: ${res.offset_ms || 0} ms\n` +
         `&bull; Precision: ${res.precision || 'Standard'}\n` +
         `&bull; Reference ID: ${res.ref_id || 'N/A'}`,
-        '#34d399'
+        '#047857'
       );
     } catch (e) {
-      appendMobileConsole(`NTP audit failed: ${e}`, '#ef4444');
+      appendMobileConsole(`NTP audit failed: ${e}`, '#b91c1c');
     }
   }
 
@@ -2764,10 +2935,10 @@
         `&bull; External WAN IP: ${res.external_ip || 'Hidden'}\n` +
         `&bull; Active Port-Forwards (${maps.length}):\n` +
         (maps.length ? maps.map(m => `  - [${m.protocol}] WAN :${m.external_port} &rarr; ${m.internal_client}:${m.internal_port} (${m.description || 'NAT'})`).join('\n') : '  None (Clean gateway NAT perimeter)'),
-        maps.length ? '#f59e0b' : '#34d399'
+        maps.length ? '#b45309' : '#047857'
       );
     } catch (e) {
-      appendMobileConsole(`UPnP audit failed: ${e}`, '#ef4444');
+      appendMobileConsole(`UPnP audit failed: ${e}`, '#b91c1c');
     }
   }
 
@@ -2776,7 +2947,7 @@
     const d = (appState && appState.devices) ? appState.devices.find(x => x.ip === activeInspIp) : null;
     const mac = d ? d.mac : '';
     mobileWakeOnLan(mac, activeInspIp);
-    appendMobileConsole(`Sent Wake-on-LAN Magic Packet (UDP :9) to MAC ${mac || activeInspIp}`, '#38bdf8');
+    appendMobileConsole(`Sent Wake-on-LAN Magic Packet (UDP :9) to MAC ${mac || activeInspIp}`, '#0369a1');
   }
 
   async function runMobileInspQuarantine() {
@@ -2791,11 +2962,11 @@
       if (action === 'engage') {
         qBtn.className = 'btn btn-emerald';
         qBtn.textContent = '✓ Release Quarantine';
-        appendMobileConsole(`Guardian Shield: ENGAGED ARP Quarantine for ${activeInspIp}. Host isolated from subnet.`, '#ef4444');
+        appendMobileConsole(`Guardian Shield: ENGAGED ARP Quarantine for ${activeInspIp}. Host isolated from subnet.`, '#b91c1c');
       } else {
         qBtn.className = 'btn btn-danger';
         qBtn.textContent = '🛡 Quarantine Host';
-        appendMobileConsole(`Guardian Shield: RELEASED Quarantine for ${activeInspIp}. Normal subnet traffic restored.`, '#34d399');
+        appendMobileConsole(`Guardian Shield: RELEASED Quarantine for ${activeInspIp}. Normal subnet traffic restored.`, '#047857');
       }
     }
   }
@@ -2812,11 +2983,11 @@
       const res = await apiFetch('/api/action/speedtest', { method: 'POST' });
       if (out) {
         out.innerHTML = `
-          <strong style="color:#34d399;">WAN Speedtest Completed:</strong><br>
-          Download: <strong style="color:#38bdf8;font-size:14px;">${res.download_mbps || 0} Mbps</strong> &bull;
-          Upload: <strong style="color:#a78bfa;font-size:14px;">${res.upload_mbps || 0} Mbps</strong><br>
+          <strong style="color:#047857;">WAN Speedtest Completed:</strong><br>
+          Download: <strong style="color:#0369a1;font-size:14px;">${res.download_mbps || 0} Mbps</strong> &bull;
+          Upload: <strong style="color:#6d28d9;font-size:14px;">${res.upload_mbps || 0} Mbps</strong><br>
           Baseline Ping: <strong>${res.ping_ms || 0} ms</strong> &bull; Jitter: <strong>${res.jitter_ms || 0} ms</strong><br>
-          Bufferbloat Grade: <strong style="color:#34d399;">${res.bufferbloat_grade || 'A'}</strong> &bull; Server: ${res.server || 'Cloudflare Edge'}
+          Bufferbloat Grade: <strong style="color:#047857;">${res.bufferbloat_grade || 'A'}</strong> &bull; Server: ${res.server || 'Cloudflare Edge'}
         `;
       }
       showToast(`Speedtest: ${res.download_mbps || 0} Mbps down • ${res.upload_mbps || 0} Mbps up`);
@@ -2853,8 +3024,8 @@
         }
       }
       if (out) {
-        out.innerHTML = '<strong style="color:#38bdf8;">Multi-Resolver DNS Benchmark:</strong><br>' +
-          results.map(x => `&bull; <strong>${x.name}</strong> (${x.ip}): <strong style="color:#34d399;">${x.rtt} ms</strong> (${x.dnssec})`).join('<br>');
+        out.innerHTML = '<strong style="color:#0369a1;">Multi-Resolver DNS Benchmark:</strong><br>' +
+          results.map(x => `&bull; <strong>${x.name}</strong> (${x.ip}): <strong style="color:#047857;">${x.rtt} ms</strong> (${x.dnssec})`).join('<br>');
       }
       showToast('DNS Benchmark completed');
     } catch (e) {
@@ -2878,9 +3049,9 @@
       const gw = res.telemetry || res;
       if (out) {
         out.innerHTML = `
-          <strong style="color:#34d399;">Arcadyan 5G NR Gateway Telemetry:</strong><br>
-          Primary Band: <strong>${gw.primary_band || 'B66'}</strong> &bull; 5G Secondary: <strong style="color:#38bdf8;">${gw.secondary_band || 'n41'}</strong><br>
-          RSRP: <strong>${gw.rsrp || -88} dBm</strong> &bull; RSRQ: <strong>${gw.rsrq || -11} dB</strong> &bull; SINR: <strong style="color:#34d399;">${gw.sinr || 24} dB</strong><br>
+          <strong style="color:#047857;">Arcadyan 5G NR Gateway Telemetry:</strong><br>
+          Primary Band: <strong>${gw.primary_band || 'B66'}</strong> &bull; 5G Secondary: <strong style="color:#0369a1;">${gw.secondary_band || 'n41'}</strong><br>
+          RSRP: <strong>${gw.rsrp || -88} dBm</strong> &bull; RSRQ: <strong>${gw.rsrq || -11} dB</strong> &bull; SINR: <strong style="color:#047857;">${gw.sinr || 24} dB</strong><br>
           Uptime: <strong>${gw.uptime || 'Online'}</strong> &bull; Status: ${res.message || 'Connected'}
         `;
       }
@@ -2899,11 +3070,233 @@
       pollFastGeigerNow();
     }
   }, 3500);
+  // ---------------------------------------------------------------- Ops
+  function apiUrl(path) {
+    const base = String(API_BASE || '').replace(/\/+$/, '');
+    return base + path;
+  }
+  function renderJson(value) {
+    return typeof value === 'string' ? value : JSON.stringify(value, null, 2);
+  }
+  function offensiveOutput(message) {
+    const el = document.getElementById('offensiveOutput');
+    if (el) el.textContent = renderJson(message);
+  }
+  function sporeOutput(message) {
+    const el = document.getElementById('sporeOutput');
+    if (el) el.textContent = renderJson(message);
+  }
+  function csvValues(value) { return String(value || '').split(',').map(x => x.trim()).filter(Boolean); }
+  function numberValue(id, fallback) { const n = Number(document.getElementById(id)?.value); return Number.isFinite(n) ? n : fallback; }
+  function parseJsonInput(id, fallback = {}) {
+    const raw = document.getElementById(id)?.value || '';
+    if (!raw.trim()) return fallback;
+    try { return JSON.parse(raw); } catch (e) { throw new Error(`Invalid JSON in #${id}: ${e.message}`); }
+  }
+  async function apiJsonGet(path, headers = {}) {
+    const res = await fetch(apiUrl(path), {headers});
+    const data = await res.json().catch(() => ({ok: false, error: 'Non-JSON response'}));
+    if (!res.ok) throw new Error(`${res.status} ${res.statusText}: ${JSON.stringify(data)}`);
+    return data;
+  }
+  async function jsonPost(path, body, headers = {}) {
+    const res = await fetch(apiUrl(path), {method: 'POST', headers: {'Content-Type': 'application/json', ...headers}, body: JSON.stringify(body || {})});
+    const data = await res.json().catch(() => ({ok: false, error: 'Non-JSON response'}));
+    if (!res.ok) throw new Error(`${res.status} ${res.statusText}: ${JSON.stringify(data)}`);
+    return data;
+  }
+  // Requirement alias matching desktop helper name but API_BASE-prefixed.
+  async function mobileJsonPost(path, body, headers = {}) { return jsonPost(path, body, headers); }
+
+  async function refreshCapabilities() {
+    const out = document.getElementById('opsCapabilities');
+    if (out) out.textContent = 'Loading capabilities + endpoint inventory from ' + API_BASE + '…';
+    const [capabilities, endpoints] = await Promise.allSettled([
+      apiJsonGet('/api/capabilities'),
+      apiJsonGet('/api/endpoints'),
+    ]);
+    const result = {
+      api_base: API_BASE,
+      capabilities: capabilities.status === 'fulfilled' ? capabilities.value : {ok: false, error: String(capabilities.reason)},
+      endpoint_inventory: endpoints.status === 'fulfilled' ? endpoints.value : {ok: false, error: String(endpoints.reason)},
+      checked_at: new Date().toISOString(),
+    };
+    if (out) out.textContent = renderJson(result);
+    return result;
+  }
+
+  function offensiveTargets() { return csvValues(document.getElementById('offTarget')?.value); }
+  function offensiveScope() { return csvValues(document.getElementById('offScope')?.value); }
+  function offensiveAuthorized() { return document.getElementById('offAuthorized')?.checked === true; }
+  function offensiveConfirm() { return document.getElementById('offConfirm')?.checked === true; }
+  function offensiveDryRun() { return document.getElementById('offDryRun')?.checked !== false; }
+  function requireOffensiveAuthorization(dryRun) {
+    if (!dryRun && !offensiveAuthorized()) {
+      offensiveOutput({ok: false, error: 'Explicit authorization is required before real offensive execution.'});
+      return false;
+    }
+    return true;
+  }
+  async function refreshOffensiveActions() {
+    try { offensiveOutput(await apiJsonGet('/api/offensive/actions')); }
+    catch (e) { offensiveOutput({ok: false, error: String(e)}); }
+  }
+  async function offensivePlan() {
+    try {
+      if (!offensiveAuthorized()) { offensiveOutput({ok: false, error: 'authorization=true is required; tick explicit authorization.'}); return; }
+      const extra = parseJsonInput('offActionInput', {});
+      const body = {...extra, targets: extra.targets || offensiveTargets(), authorized_scope: extra.authorized_scope || offensiveScope(), authorization: true, confirm: offensiveConfirm() || extra.confirm === true, dry_run: offensiveDryRun()};
+      offensiveOutput(await jsonPost('/api/offensive/plan', body));
+    } catch (e) { offensiveOutput({ok: false, error: String(e)}); }
+  }
+  async function offensiveCampaign() {
+    try {
+      if (!offensiveAuthorized()) { offensiveOutput({ok: false, error: 'authorization=true is required.'}); return; }
+      const campaign = parseJsonInput('offCampaignInput', {});
+      const body = {...campaign, authorization: true, authorized_scope: campaign.authorized_scope || offensiveScope(), confirm: offensiveConfirm() || campaign.confirm === true, dry_run: true, targets: campaign.targets || offensiveTargets()};
+      offensiveOutput(await jsonPost('/api/offensive/campaign/plan', body));
+    } catch (e) { offensiveOutput({ok: false, error: String(e)}); }
+  }
+  async function offensiveReplay() {
+    try { offensiveOutput(await jsonPost('/api/offensive/replay', parseJsonInput('offReplayInput', {}))); }
+    catch (e) { offensiveOutput({ok: false, error: String(e)}); }
+  }
+  async function offensiveDiff() {
+    try { offensiveOutput(await jsonPost('/api/offensive/diff', parseJsonInput('offDiffInput', {}))); }
+    catch (e) { offensiveOutput({ok: false, error: String(e)}); }
+  }
+  async function offensivePortScan() {
+    const dryRun = offensiveDryRun();
+    if (!requireOffensiveAuthorization(dryRun)) return;
+    try {
+      offensiveOutput(await jsonPost('/api/action/port-range-scan', {
+        ip: offensiveTargets()[0], start_port: numberValue('offStartPort', 1), end_port: numberValue('offEndPort', 1024),
+        max_ports: numberValue('offMaxPorts', 1024), timeout: Math.min(10, numberValue('offTimeout', 3)), scan_timeout: numberValue('offTimeout', 3) * 10,
+        max_workers: 256, service_detection: true, service_timeout: numberValue('offTimeout', 3), dry_run: dryRun,
+      }));
+    } catch (e) { offensiveOutput({ok: false, error: String(e)}); }
+  }
+  async function offensiveNmap() {
+    const dryRun = offensiveDryRun();
+    if (!requireOffensiveAuthorization(dryRun)) return;
+    try { offensiveOutput(await jsonPost('/api/action/deep-nmap', {ip: offensiveTargets()[0], dry_run: dryRun, timeout: numberValue('offTimeout', 25), max_output: 100000})); }
+    catch (e) { offensiveOutput({ok: false, error: String(e)}); }
+  }
+  async function offensiveKnock() {
+    const dryRun = offensiveDryRun();
+    if (!requireOffensiveAuthorization(dryRun)) return;
+    try {
+      const ports = csvValues(document.getElementById('offPorts')?.value).map(x => Number(x)).filter(x => Number.isInteger(x) && x >= 1 && x <= 65535);
+      offensiveOutput(await jsonPost('/api/action/port-knock', {ip: offensiveTargets()[0], ports, protocol: 'tcp', delay_ms: 75, verify_port: 22, dry_run: dryRun}));
+    } catch (e) { offensiveOutput({ok: false, error: String(e)}); }
+  }
+  async function offensiveHttp() {
+    const dryRun = offensiveDryRun();
+    if (!requireOffensiveAuthorization(dryRun)) return;
+    const method = document.getElementById('offHttpMethod')?.value || 'GET';
+    const risky = !['GET', 'HEAD', 'OPTIONS'].includes(method);
+    if (!dryRun && risky && !offensiveConfirm()) { offensiveOutput({ok: false, error: 'Confirm state-changing HTTP method.'}); return; }
+    try {
+      let body = document.getElementById('offHttpBody')?.value || null;
+      if (body) { try { body = JSON.parse(body); } catch (_) { /* send raw string */ } }
+      offensiveOutput(await jsonPost('/api/action/http-probe', {
+        ip: offensiveTargets()[0], port: 80, path: document.getElementById('offHttpPath')?.value || '/', method,
+        body, dry_run: dryRun, confirm: offensiveConfirm(), timeout: numberValue('offTimeout', 3), max_bytes: 32768,
+      }));
+    } catch (e) { offensiveOutput({ok: false, error: String(e)}); }
+  }
+
+  async function sporeRefresh() {
+    try {
+      const [nativeRes, peakRes] = await Promise.all([fetch(apiUrl('/api/spore/tier-vi/status')), fetch(apiUrl('/api/spore/peak/status'))]);
+      const data = {native: await nativeRes.json(), peak: await peakRes.json()};
+      const tag = document.getElementById('sporeStatusTag'); if (tag) tag.textContent = data.native.available ? 'Native OK' : 'Unavailable';
+      sporeOutput(data);
+    } catch (e) { sporeOutput({ok: false, error: String(e)}); }
+  }
+  async function sporePeakStatus() { try { sporeOutput(await apiJsonGet('/api/spore/peak/status')); } catch (e) { sporeOutput(String(e)); } }
+  async function sporeGyroid() {
+    try { sporeOutput(await jsonPost('/api/spore/tier-vi/gyroid-sdf', {N: numberValue('sporeN', 4), scale: numberValue('sporeScale', 1), isovalue: 0})); }
+    catch (e) { sporeOutput(String(e)); }
+  }
+  async function sporeKuramoto() {
+    try { sporeOutput(await jsonPost('/api/spore/tier-vi/kuramoto', {theta: csvValues(document.getElementById('sporeTheta')?.value).map(Number)})); }
+    catch (e) { sporeOutput(String(e)); }
+  }
+  async function sporePeakVerify() { try { sporeOutput(await jsonPost('/api/spore/peak/verify', {capsule: parseJsonInput('sporePeakCapsule', {})})); } catch (e) { sporeOutput(String(e)); } }
+  function sporeAdminHeaders() { const token = document.getElementById('sporeAdminToken')?.value || ''; return token ? {'X-Admin-Token': token} : {}; }
+  async function sporePeakSign() {
+    try { sporeOutput(await jsonPost('/api/spore/peak/sign', {path: document.getElementById('sporePeakPath')?.value || '', node_id: document.getElementById('sporePeakNode')?.value || 'netwide', epoch: numberValue('sporePeakEpoch', 1)}, sporeAdminHeaders())); }
+    catch (e) { sporeOutput(String(e)); }
+  }
+  async function sporePeakIngest() { try { sporeOutput(await jsonPost('/api/spore/peak/ingest', {capsule: parseJsonInput('sporePeakCapsule', {})}, sporeAdminHeaders())); } catch (e) { sporeOutput(String(e)); } }
+  async function sporeCallNative() { try { sporeOutput(await jsonPost(document.getElementById('sporeNativeRoute')?.value, parseJsonInput('sporeNativeBody', {}))); } catch (e) { sporeOutput(String(e)); } }
+
+  function saveBlobOnAndroid(blob, fileName, mimeType) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        try {
+          const dataUrl = String(reader.result || '');
+          const base64 = dataUrl.includes(',') ? dataUrl.split(',').pop() : dataUrl;
+          const raw = window.AndroidNative.saveBase64File(base64, fileName, mimeType || 'application/octet-stream');
+          const saved = typeof raw === 'string' ? JSON.parse(raw) : raw;
+          if (!saved || saved.ok === false) throw new Error(saved?.error || 'Android save failed');
+          resolve(saved);
+        } catch (e) { reject(e); }
+      };
+      reader.onerror = () => reject(reader.error || new Error('Could not read blob'));
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  async function downloadSporeStl() {
+    try {
+      const N = numberValue('sporeN', 4); const scale = numberValue('sporeScale', 1);
+      const sdf = (await jsonPost('/api/spore/tier-vi/gyroid-sdf', {N, scale, isovalue: 0})).sdf;
+      const mesh = await jsonPost('/api/spore/tier-vi/marching-cubes', {sdf, Nx: N, Ny: N, Nz: N, dx: 1, origin: [0,0,0], iso: 0, max_verts: 1000000, max_faces: 1000000});
+      const res = await fetch(apiUrl('/api/spore/tier-vi/export-stl'), {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({verts: mesh.verts, faces: mesh.faces})});
+      if (!res.ok) throw new Error(`STL export failed: ${res.status}`);
+      const blob = await res.blob();
+      const fileName = 'spore.stl';
+
+      if (isNativeAndroid && typeof window.AndroidNative?.saveBase64File === 'function') {
+        const saved = await saveBlobOnAndroid(blob, fileName, 'model/stl');
+        sporeOutput({ok: true, num_verts: mesh.num_verts, num_faces: mesh.num_faces, downloaded: fileName, saved_to: saved.path || saved.uri || saved.location || 'Downloads', native_save: true});
+        return;
+      }
+
+      const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = fileName; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+      sporeOutput({ok: true, num_verts: mesh.num_verts, num_faces: mesh.num_faces, downloaded: fileName});
+    } catch (e) { sporeOutput(String(e)); }
+  }
+
+  function downloadApk() {
+    const url = apiUrl('/download/Netwide-Mobile.apk');
+    if (isNativeAndroid && typeof window.AndroidNative?.openDownload === 'function') { window.AndroidNative.openDownload(url); return; }
+    // Native WebView DownloadListener receives this HTTP(S) URL when it is not handled in-page.
+    window.location.href = url;
+  }
+
+  function opsReady() { refreshCapabilities(); sporeRefresh(); refreshOffensiveActions(); }
+
+
+
+async function loadIntegrationStatus(){const box=document.getElementById('integrationStatusBox');try{const r=await fetch('/api/integrations/status');box.textContent=JSON.stringify(await r.json(),null,2);}catch(e){box.textContent='Error: '+e.message;}}
+async function airwaveKeygen(){const number=document.getElementById('airwaveNumber').value.trim();const r=await fetch('/api/integrations/airwave/keygen',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({number})});const d=await r.json();if(!d.ok){document.getElementById('airwaveResult').textContent='Error: '+(d.error||'unknown');return;}document.getElementById('airwaveIdentity').value=JSON.stringify(d.private,null,2);document.getElementById('airwaveCard').value=JSON.stringify(d.card,null,2);document.getElementById('airwaveResult').textContent='Identity generated for '+d.number+' tag='+d.tag;}
+async function airwaveSeal(){try{const identity=JSON.parse(document.getElementById('airwaveIdentity').value);const card=JSON.parse(document.getElementById('airwaveCard').value);const body=document.getElementById('airwaveBody').value;const r=await fetch('/api/integrations/airwave/seal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({identity,card,body})});const d=await r.json();if(!d.ok){document.getElementById('airwaveResult').textContent='Error: '+(d.error||'unknown');return;}document.getElementById('airwaveBundle').value=JSON.stringify(d.bundle,null,2)+"\n\n---TEXT---\n"+(d.text_chunks||[]).join('\n');document.getElementById('airwaveResult').textContent='Sealed bundle id='+(d.bundle&&d.bundle.id)+' chunks='+((d.text_chunks||[]).length);}catch(e){document.getElementById('airwaveResult').textContent='Error: '+e.message;}}
+async function airwaveOpen(){try{const identity=JSON.parse(document.getElementById('airwaveIdentity').value);const raw=document.getElementById('airwaveBundle').value;let bundle;try{bundle=JSON.parse(raw);}catch(_){const rr=await fetch('/api/integrations/airwave/decode-text',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:raw})});const dd=await rr.json();if(!dd.ok||!dd.bundles||!dd.bundles.length) throw new Error(dd.error||'No bundle found');bundle=dd.bundles[0];}const r=await fetch('/api/integrations/airwave/open',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({identity,bundle})});const d=await r.json();if(!d.ok){document.getElementById('airwaveResult').textContent='Error: '+(d.error||'unknown');return;}document.getElementById('airwaveResult').textContent='Opened message:\n'+(d.message&&d.message.body?d.message.body:JSON.stringify(d.message,null,2));}catch(e){document.getElementById('airwaveResult').textContent='Error: '+e.message;}}
+async function airwaveDecodeText(){try{const text=document.getElementById('airwaveBundle').value;const r=await fetch('/api/integrations/airwave/decode-text',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text})});const d=await r.json();document.getElementById('airwaveResult').textContent=d.ok?('Decoded bundles: '+d.count):('Error: '+(d.error||'unknown'));if(d.ok&&d.bundles&&d.bundles[0]) document.getElementById('airwaveBundle').value=JSON.stringify(d.bundles[0],null,2);}catch(e){document.getElementById('airwaveResult').textContent='Error: '+e.message;}}
+async function loadTensionCube(){const box=document.getElementById('tensionCubeBox');try{const r=await fetch('/api/integrations/tension-cube/log');box.textContent=JSON.stringify(await r.json(),null,2);}catch(e){box.textContent='Error: '+e.message;}}
+async function loadWaveLensStatus(){const r=await fetch('/api/integrations/wave-lens/status');document.getElementById('integrationDetail').textContent=JSON.stringify(await r.json(),null,2);}
+async function loadSupStatus(){const r=await fetch('/api/integrations/systems-update-protocol/status');document.getElementById('integrationDetail').textContent=JSON.stringify(await r.json(),null,2);}
+async function loadSumStatus(){const r=await fetch('/api/integrations/sum-organism/status');document.getElementById('integrationDetail').textContent=JSON.stringify(await r.json(),null,2);}
+const _origSwitchMobileTab=switchMobileTab; switchMobileTab=function(tabId,btn){_origSwitchMobileTab(tabId,btn); if(tabId==='integrations'){loadIntegrationStatus();loadTensionCube();loadSumStatus();}};
 </script>
 
 <!-- MOBILE SUBSCRIPTION, STRIPE CHECKOUT & LICENSE ACTIVATION MODAL -->
-<div id="mobileSubModal" style="display:none;position:fixed;inset:0;z-index:500;background:rgba(5,8,15,0.92);backdrop-filter:blur(10px);align-items:flex-start;justify-content:center;padding:12px;overflow-y:auto;">
-  <div style="background:#111824;border:1px solid #2e405c;border-radius:14px;width:100%;max-width:520px;padding:14px;margin-top:8px;margin-bottom:24px;">
+<div id="mobileSubModal" style="display:none;position:fixed;inset:0;z-index:500;background:rgba(255,255,255,0.92);backdrop-filter:blur(10px);align-items:flex-start;justify-content:center;padding:12px;overflow-y:auto;">
+  <div style="background:#f7f9fc;border:1px solid #bac6d6;border-radius:14px;width:100%;max-width:520px;padding:14px;margin-top:8px;margin-bottom:24px;">
     <div class="card-top" style="border-bottom:1px solid var(--border);padding-bottom:10px;margin-bottom:10px;">
       <div>
         <div class="card-title">💎 Netwide Subscription &amp; License</div>
@@ -2912,7 +3305,7 @@
       <button class="btn" onclick="closeMobileSubscriptionModal()">✕ Close</button>
     </div>
 
-    <div id="mSubGateBanner" style="display:none;background:rgba(245,158,11,0.16);border:1px solid #f59e0b;color:#fde68a;padding:9px 11px;border-radius:8px;font-size:12px;margin-bottom:10px;"></div>
+    <div id="mSubGateBanner" style="display:none;background:rgba(245,158,11,0.16);border:1px solid #b45309;color:#92400e;padding:9px 11px;border-radius:8px;font-size:12px;margin-bottom:10px;"></div>
 
     <!-- Pro Guardian Card -->
     <div class="m-card highlight-sky">
@@ -2922,12 +3315,12 @@
           <div class="card-title" style="margin-top:3px;">Pro Guardian</div>
           <div style="font-size:11px;color:var(--text-dim);">8-Stage De-Cloaker • RF Geiger Finder • 24h Heatmap • Smart Home/TV Control</div>
         </div>
-        <div class="card-mono" style="font-size:16px;font-weight:800;color:#fff;">$9.99/mo</div>
+        <div class="card-mono" style="font-size:16px;font-weight:800;color:#111827;">$9.99/mo</div>
       </div>
       <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
         <button class="btn btn-primary" style="flex:1" onclick="mobileStartCheckout('pro', 'monthly')">$9.99/mo</button>
         <button class="btn" onclick="mobileStartCheckout('pro', 'annual')">$99/yr</button>
-        <button class="btn" style="border-color:#a855f7;color:#e9d5ff;" onclick="mobileStartCheckout('pro', 'lifetime')">👑 $199 Lifetime</button>
+        <button class="btn" style="border-color:#7e22ce;color:#6d28d9;" onclick="mobileStartCheckout('pro', 'lifetime')">👑 $199 Lifetime</button>
         <button class="btn btn-emerald" onclick="mobileStartFreeTrial()">7-Day Trial</button>
       </div>
     </div>
@@ -2940,23 +3333,23 @@
           <div class="card-title" style="margin-top:3px;">Sovereign Enterprise</div>
           <div style="font-size:11px;color:var(--text-dim);">Host Quarantine &amp; TCP RST • Live Wire DPI/JA3 • Camera Sweep • 5G Control • Forensic Export</div>
         </div>
-        <div class="card-mono" style="font-size:16px;font-weight:800;color:#34d399;">$29.99/mo</div>
+        <div class="card-mono" style="font-size:16px;font-weight:800;color:#047857;">$29.99/mo</div>
       </div>
       <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
         <button class="btn btn-emerald" style="flex:1" onclick="mobileStartCheckout('enterprise', 'monthly')">$29.99/mo</button>
         <button class="btn" onclick="mobileStartCheckout('enterprise', 'annual')">$299/yr</button>
-        <button class="btn" style="border-color:#a855f7;color:#e9d5ff;" onclick="mobileStartCheckout('enterprise', 'lifetime')">👑 $449 Lifetime</button>
+        <button class="btn" style="border-color:#7e22ce;color:#6d28d9;" onclick="mobileStartCheckout('enterprise', 'lifetime')">👑 $449 Lifetime</button>
       </div>
     </div>
 
     <!-- License Key Activation -->
     <div class="m-card">
-      <div style="font-size:11.5px;font-weight:700;color:#fff;margin-bottom:6px;">Activate Cryptographic License Key (`NP1-*`)</div>
+      <div style="font-size:11.5px;font-weight:700;color:#111827;margin-bottom:6px;">Activate Cryptographic License Key (`NP1-*`)</div>
       <div style="display:flex;gap:6px;">
         <input type="text" id="mSubKeyInput" class="m-input" placeholder="NP1-ENTERPRISE-...">
         <button class="btn btn-primary" onclick="mobileActivateLicenseFromInput('mSubKeyInput')">Activate</button>
       </div>
-      <div style="font-size:11px;font-weight:700;color:#a78bfa;margin:10px 0 6px 0;">Sovereign Operator Instant Key Generator:</div>
+      <div style="font-size:11px;font-weight:700;color:#6d28d9;margin:10px 0 6px 0;">Sovereign Operator Instant Key Generator:</div>
       <input type="password" id="mAdminTokenInput" class="m-input" style="margin-bottom:6px;" placeholder="Admin Master Token (required over remote LAN)">
       <div style="display:flex;gap:6px;flex-wrap:wrap;">
         <button class="btn" onclick="mobileAdminMint('pro', 'monthly')">⚡ Mint Pro Key</button>
@@ -2968,11 +3361,11 @@
 </div>
 
 <!-- MOBILE DEVICE INSPECTOR & CONTROL MODAL -->
-<div id="mobileDeviceModal" style="display:none;position:fixed;inset:0;z-index:500;background:rgba(5,8,15,0.92);backdrop-filter:blur(10px);align-items:flex-start;justify-content:center;padding:12px;overflow-y:auto;">
-  <div style="background:#111824;border:1px solid #2e405c;border-radius:14px;width:100%;max-width:540px;padding:14px;margin-top:8px;margin-bottom:32px;">
+<div id="mobileDeviceModal" style="display:none;position:fixed;inset:0;z-index:500;background:rgba(255,255,255,0.92);backdrop-filter:blur(10px);align-items:flex-start;justify-content:center;padding:12px;overflow-y:auto;">
+  <div style="background:#f7f9fc;border:1px solid #bac6d6;border-radius:14px;width:100%;max-width:540px;padding:14px;margin-top:8px;margin-bottom:32px;">
     <div class="card-top" style="border-bottom:1px solid var(--border);padding-bottom:10px;margin-bottom:10px;">
       <div style="display:flex;gap:10px;align-items:center;">
-        <img id="mInspImg" src="" alt="Icon" style="width:36px;height:36px;object-fit:contain;border-radius:6px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);padding:2px;" onerror="this.style.display='none'" />
+        <img id="mInspImg" src="" alt="Icon" style="width:36px;height:36px;object-fit:contain;border-radius:6px;background:rgba(15,23,42,0.04);border:1px solid rgba(255,255,255,0.08);padding:2px;" onerror="this.style.display='none'" />
         <div>
           <div class="card-title" id="mInspTitle">Device Inspector</div>
           <div class="card-mono" id="mInspSubtitle">—</div>
@@ -3009,7 +3402,7 @@
           <button class="btn" style="padding:2px 6px;font-size:10px;" onclick="clearMobileInspConsole()">Clear</button>
         </div>
       </div>
-      <pre id="mInspConsolePre" style="background:#070a10;border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-family:var(--mono);font-size:11px;color:#38bdf8;max-height:180px;overflow-y:auto;white-space:pre-wrap;"></pre>
+      <pre id="mInspConsolePre" style="background:#ffffff;border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-family:var(--mono);font-size:11px;color:#0369a1;max-height:180px;overflow-y:auto;white-space:pre-wrap;"></pre>
     </div>
 
     <!-- Device Customization & Database Management -->

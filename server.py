@@ -22,7 +22,9 @@ import json
 import ipaddress
 import os
 import subprocess
+import tempfile
 import time
+from pathlib import Path
 import urllib.parse
 import urllib.request
 from collections import deque
@@ -136,6 +138,11 @@ class DomainIntelRequest(BaseModel):
     target: str
 
 
+class FirmwareAuditRequest(BaseModel):
+    target: str
+    consent: bool = False
+
+
 class SubnetCalcRequest(BaseModel):
     cidr: str = "192.168.12.0/24"
 
@@ -183,16 +190,37 @@ class HttpProbeRequest(BaseModel):
     port: int = 80
     path: str = "/"
     method: str = "GET"
+    scheme: Optional[str] = None
+    headers: Dict[str, str] = {}
+    body: Any = None
+    timeout: float = 3.0
+    max_bytes: int = 32768
+    dry_run: bool = False
+    confirm: bool = False
 
 
 class PortRangeScanRequest(BaseModel):
     ip: str
     start_port: int = 1
     end_port: int = 10000
+    max_ports: int = 65535
+    timeout: float = 0.16
+    scan_timeout: float = 30.0
+    max_workers: int = 256
+    service_detection: bool = True
+    service_timeout: float = 3.0
+    dry_run: bool = False
 
 
 class TargetIPRequest(BaseModel):
     ip: str
+
+
+class DeepNmapRequest(BaseModel):
+    ip: str
+    dry_run: bool = False
+    timeout: float = 25.0
+    max_output: int = 4000
 
 
 class QuarantineRequest(BaseModel):
@@ -242,6 +270,7 @@ class PortKnockRequest(BaseModel):
     protocol: str = "tcp"
     delay_ms: int = 75
     verify_port: int = 22
+    dry_run: bool = False
 
 
 class MobileTelemetryRequest(BaseModel):
@@ -398,6 +427,7 @@ class EngineState:
         self.last_speedtest: Optional[Dict[str, Any]] = None
         self.scan_in_progress: bool = False
         self.scan_count: int = 0
+        self.last_scan_error: Optional[str] = None
         self.last_scan_duration_sec: float = 0.0
         self.last_scan_time: str = "Never"
         self.sniffer: PassiveWireSniffer = PassiveWireSniffer(interface=self.net_info.interface)
@@ -491,6 +521,7 @@ class EngineState:
                 "scan_in_progress": self.scan_in_progress,
                 "scan_count": self.scan_count,
                 "last_scan_duration_sec": self.last_scan_duration_sec,
+                "last_scan_error": self.last_scan_error,
                 "last_scan_time": self.last_scan_time,
                 "total_devices": len(self.devices),
                 "online_devices": len(online_devs),
@@ -539,6 +570,15 @@ class EngineState:
 state = EngineState()
 
 
+async def _snapshot_async() -> Dict[str, Any]:
+    return await asyncio.to_thread(state.to_snapshot)
+
+
+async def broadcast_full_state() -> None:
+    """Build snapshots off the event loop and send a consistent full-state frame."""
+    await broadcast_ws({"type": "full_state", "data": await _snapshot_async()})
+
+
 async def broadcast_ws(payload: Dict[str, Any]) -> None:
     if not state.ws_clients:
         return
@@ -556,6 +596,7 @@ def _execute_blocking_scan() -> None:
     if state.scan_in_progress:
         return
     state.scan_in_progress = True
+    state.last_scan_error = None
     t0 = time.perf_counter()
     try:
         state.net_info = detect_active_interface()
@@ -565,7 +606,7 @@ def _execute_blocking_scan() -> None:
             dhcp_hostnames=dict(state.sniffer.dhcp_hostnames),
         )
         state.devices = net_db.sync_scan_results(active_profiles)
-        state.wifi_spectrum = wireless_engine.scan_wifi_spectrum(trigger_rescan=False, lan_devices=state.devices)
+        state.wifi_spectrum = wireless_engine.scan_wifi_spectrum(trigger_rescan=False, lan_devices=state.devices, interface=state.net_info.interface)
         state.bluetooth_radar = scan_bluetooth_radar()
         if not state.wan_intel or state.scan_count % 5 == 0:
             state.wan_intel = fetch_wan_intelligence(state.net_info.gateway_ip)
@@ -574,7 +615,7 @@ def _execute_blocking_scan() -> None:
         selected_arm = "stealth_light"
         env_fp = "home"
         try:
-            env_fp = f"home:{state.net_info.subnet_cidr or state.net_info.cidr or 'net'}:{state.net_info.ssid or ''}"
+            env_fp = f"home:{state.net_info.cidr or 'net'}:{state.net_info.ssid or ''}"
             bandit = UCB1Bandit()
             saved = net_db.get_scan_strategy(env_fp)
             if saved and saved.get("stats"):
@@ -667,12 +708,12 @@ def _execute_blocking_scan() -> None:
         state.scan_count += 1
         state.last_scan_duration_sec = round(time.perf_counter() - t0, 2)
         state.last_scan_time = time.strftime("%H:%M:%S")
+    except Exception as exc:
+        # A failed probe must never kill the periodic scanner or crash a worker.
+        state.last_scan_error = f"{type(exc).__name__}: {exc}"[:500]
+        state.last_scan_duration_sec = round(time.perf_counter() - t0, 2)
     finally:
         state.scan_in_progress = False
-
-
-async def _snapshot_async() -> Dict[str, Any]:
-    return await asyncio.to_thread(state.to_snapshot)
 
 
 async def trigger_scan_and_broadcast() -> Dict[str, Any]:
@@ -695,7 +736,13 @@ async def periodic_scanner_task() -> None:
     while True:
         await asyncio.sleep(22)
         if not state.scan_in_progress:
-            await trigger_scan_and_broadcast()
+            try:
+                await trigger_scan_and_broadcast()
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                # Keep the always-on loop alive; scan errors are exposed in state.
+                continue
 
 
 def _on_wire_packet(pkt: Dict[str, Any]) -> None:
@@ -800,6 +847,7 @@ async def lifespan(app: FastAPI):
     task.cancel()
     sync_task.cancel()
     anchor_task.cancel()
+    await asyncio.gather(task, sync_task, anchor_task, return_exceptions=True)
     state.sniffer.stop()
 
 
@@ -832,6 +880,32 @@ app.add_middleware(
 )
 
 
+def _positive_int_env(name: str, default: int) -> int:
+    try:
+        return max(1, int(os.environ.get(name, str(default))))
+    except (TypeError, ValueError):
+        return default
+
+
+_MAX_REQUEST_BYTES = max(1024, _positive_int_env("NETWIDE_MAX_REQUEST_BYTES", 2 * 1024 * 1024))
+
+
+@app.middleware("http")
+async def request_size_limit_middleware(request: Request, call_next):
+    """Reject oversized request bodies before JSON parsing or network actions."""
+    content_length = request.headers.get("content-length")
+    if content_length:
+        try:
+            if int(content_length) > _MAX_REQUEST_BYTES:
+                return JSONResponse(
+                    {"ok": False, "error": f"Request body exceeds {_MAX_REQUEST_BYTES} bytes."},
+                    status_code=413,
+                )
+        except ValueError:
+            return JSONResponse({"ok": False, "error": "Invalid Content-Length header."}, status_code=400)
+    return await call_next(request)
+
+
 @app.middleware("http")
 async def security_headers_middleware(request: Request, call_next):
     response = await call_next(request)
@@ -846,6 +920,16 @@ async def security_headers_middleware(request: Request, call_next):
     )
     response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(self)"
     return response
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
+    """Return a stable machine-readable error without leaking internals."""
+    # FastAPI/Starlette HTTPException has its own more specific handler.
+    return JSONResponse(
+        {"ok": False, "error": "Internal server error", "path": request.url.path},
+        status_code=500,
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -936,6 +1020,432 @@ async def rate_limit_middleware(request: Request, call_next):
                 return JSONResponse({"ok": False, "error": "Rate limit exceeded. Slow down."}, status_code=429)
             _RATE_BUCKETS[host] = (tokens - 1.0, now)
     return await call_next(request)
+
+
+@app.get("/api/offensive/actions")
+async def api_offensive_actions() -> JSONResponse:
+    """List safe, planning-only offensive-test actions; execution uses existing gates."""
+    from netwide.offensive import supported_actions
+    return JSONResponse({"ok": True, "actions": supported_actions(), "execution": False})
+
+
+@app.post("/api/offensive/plan")
+async def api_offensive_plan(req: Dict[str, Any]) -> JSONResponse:
+    """Validate authorized scope and return a dry-run offensive-test preview.
+
+    This endpoint never sends packets, runs subprocesses, or changes systems.
+    """
+    from netwide.offensive import plan_offensive_action
+    return JSONResponse(plan_offensive_action(req))
+
+
+@app.post("/api/offensive/campaign/plan")
+async def api_offensive_campaign_plan(req: Dict[str, Any]) -> JSONResponse:
+    """Compile a scoped, acyclic, budgeted offensive campaign without executing it."""
+    from netwide.offensive_campaign import plan_offensive_campaign
+    return JSONResponse(plan_offensive_campaign(req))
+
+
+@app.post("/api/offensive/replay")
+async def api_offensive_replay(req: Dict[str, Any]) -> JSONResponse:
+    """Offline proof fusion, rule replay, and detection-rule synthesis for recorded output."""
+    from netwide.offensive_replay import offensive_replay
+    return JSONResponse(offensive_replay(
+        str(req.get("action", "")),
+        req.get("result") or {},
+        req.get("rules") or [],
+    ))
+
+
+@app.post("/api/offensive/diff")
+async def api_offensive_diff(req: Dict[str, Any]) -> JSONResponse:
+    """Differentially compare baseline vs. hardened recorded runs without network I/O."""
+    from netwide.offensive_replay import diff_offensive_results
+    return JSONResponse(diff_offensive_results(
+        req.get("before") or {},
+        req.get("after") or {},
+        str(req.get("action", "port-scan")),
+    ))
+
+
+# ==================== Spore Tier VI native engine ====================
+def _spore_tier_vi():
+    from netwide.spore_tier_vi import SporeTierVI
+    return SporeTierVI()
+
+# ==================== Integrated sovereign modules ====================
+_INTEGRATIONS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "integrations")
+
+def _integrations_status() -> dict:
+    items = {}
+    checks = {
+        "airwave": os.path.join(_INTEGRATIONS_DIR, "airwave.py"),
+        "wave_lens": os.path.join(_INTEGRATIONS_DIR, "wave_lens.py"),
+        "sum_organism": os.path.join(_INTEGRATIONS_DIR, "sum_organism", "orchestrator.py"),
+        "systems_update_protocol": os.path.join(_INTEGRATIONS_DIR, "systems_update_protocol", "main.py"),
+        "tension_cube_log": os.path.join(_INTEGRATIONS_DIR, "tension_cube.log"),
+    }
+    for name, p in checks.items():
+        items[name] = {"present": os.path.exists(p), "path": p}
+    return {"ok": True, "integrations_dir": _INTEGRATIONS_DIR, "items": items}
+
+def _airwave():
+    import importlib.util, sys
+    path = os.path.join(_INTEGRATIONS_DIR, "airwave.py")
+    name = "netwide_integrations_airwave"
+    mod = sys.modules.get(name)
+    if mod is None:
+        spec = importlib.util.spec_from_file_location(name, path)
+        if spec is None or spec.loader is None:
+            raise RuntimeError(f"Airwave module not found at {path}")
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules[name] = mod
+        spec.loader.exec_module(mod)
+    return mod
+
+def _sum_organism():
+    import importlib.util, sys
+    pkg_dir = os.path.join(_INTEGRATIONS_DIR, "sum_organism")
+    pkg_name = "netwide_integrations_sum_organism"
+    if pkg_name not in sys.modules:
+        spec = importlib.util.spec_from_file_location(pkg_name, os.path.join(pkg_dir, "__init__.py"), submodule_search_locations=[pkg_dir])
+        if spec is None or spec.loader is None:
+            raise RuntimeError(f"sum_organism package not found at {pkg_dir}")
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules[pkg_name] = mod
+        spec.loader.exec_module(mod)
+    return __import__(pkg_name + ".orchestrator", fromlist=["SumOrganism"])
+
+@app.get("/api/integrations/status")
+async def api_integrations_status() -> JSONResponse:
+    return JSONResponse(_integrations_status())
+
+@app.get("/api/integrations/tension-cube/log")
+async def api_tension_cube_log() -> JSONResponse:
+    path = os.path.join(_INTEGRATIONS_DIR, "tension_cube.log")
+    if not os.path.exists(path):
+        return JSONResponse({"ok": False, "error": "tension_cube.log not found"}, status_code=404)
+    try:
+        lines = Path(path).read_text(encoding="utf-8", errors="replace").splitlines()
+    except Exception as e:
+        return JSONResponse({"ok": False, "error": str(e)}, status_code=500)
+    parsed = []
+    for line in lines:
+        m = __import__('re').match(r"^(\S+ \S+) - (\S+) - (\S+) - (.*)$", line)
+        if m:
+            parsed.append({"ts": m.group(1), "logger": m.group(2), "level": m.group(3), "message": m.group(4)})
+        elif line.strip():
+            parsed.append({"ts": None, "logger": None, "level": None, "message": line})
+    return JSONResponse({"ok": True, "path": path, "lines": len(parsed), "entries": parsed})
+
+@app.post("/api/integrations/airwave/keygen")
+async def api_airwave_keygen(req: Dict[str, Any]) -> JSONResponse:
+    try:
+        aw = _airwave()
+        number = aw.normalize_number(str(req.get("number", "+15550000001")))
+        ident = aw.Identity.generate(number)
+        card = ident.card()
+        # return public info only + encrypted/private export is not stored server-side
+        return JSONResponse({"ok": True, "number": number, "tag": ident.tag, "card": card, "ed25519_public": ident.ed_public_b64, "x25519_public": ident.x_public_b64, "private": {"v": aw.VERSION, "number": number, "ed25519_private": aw._b64e(ident.ed_private.private_bytes_raw()), "x25519_private": aw._b64e(ident.x_private.private_bytes_raw())}})
+    except Exception as e:
+        return JSONResponse({"ok": False, "error": f"{type(e).__name__}: {e}"}, status_code=400)
+
+@app.post("/api/integrations/airwave/seal")
+async def api_airwave_seal(req: Dict[str, Any]) -> JSONResponse:
+    try:
+        aw = _airwave()
+        priv = req.get("identity") or {}
+        if not isinstance(priv, dict):
+            return JSONResponse({"ok": False, "error": "identity object required"}, status_code=400)
+        # reconstruct identity
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey
+        ident = aw.Identity(number=aw.normalize_number(str(priv.get("number"))), ed_private=Ed25519PrivateKey.from_private_bytes(aw._b64d(str(priv.get("ed25519_private")))), x_private=X25519PrivateKey.from_private_bytes(aw._b64d(str(priv.get("x25519_private")))))
+        card = req.get("card")
+        if not isinstance(card, dict):
+            return JSONResponse({"ok": False, "error": "recipient card required"}, status_code=400)
+        body = str(req.get("body", ""))
+        bundle = aw.seal(ident, card, body, ttl=int(req.get("ttl", aw.DEFAULT_TTL)))
+        return JSONResponse({"ok": True, "bundle": bundle, "text_chunks": aw.bundle_to_text(bundle)})
+    except Exception as e:
+        return JSONResponse({"ok": False, "error": f"{type(e).__name__}: {e}"}, status_code=400)
+
+@app.post("/api/integrations/airwave/open")
+async def api_airwave_open(req: Dict[str, Any]) -> JSONResponse:
+    try:
+        aw = _airwave()
+        priv = req.get("identity") or {}
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey
+        ident = aw.Identity(number=aw.normalize_number(str(priv.get("number"))), ed_private=Ed25519PrivateKey.from_private_bytes(aw._b64d(str(priv.get("ed25519_private")))), x_private=X25519PrivateKey.from_private_bytes(aw._b64d(str(priv.get("x25519_private")))))
+        bundle = req.get("bundle")
+        if not isinstance(bundle, dict):
+            return JSONResponse({"ok": False, "error": "bundle object required"}, status_code=400)
+        msg = aw.open_bundle(ident, bundle)
+        return JSONResponse({"ok": True, "message": msg})
+    except Exception as e:
+        return JSONResponse({"ok": False, "error": f"{type(e).__name__}: {e}"}, status_code=400)
+
+@app.post("/api/integrations/airwave/decode-text")
+async def api_airwave_decode_text(req: Dict[str, Any]) -> JSONResponse:
+    try:
+        aw = _airwave()
+        text = str(req.get("text", ""))
+        bundles = aw.text_to_bundles(text)
+        return JSONResponse({"ok": True, "count": len(bundles), "bundles": bundles})
+    except Exception as e:
+        return JSONResponse({"ok": False, "error": f"{type(e).__name__}: {e}"}, status_code=400)
+
+@app.get("/api/integrations/wave-lens/status")
+async def api_wave_lens_status() -> JSONResponse:
+    path = os.path.join(_INTEGRATIONS_DIR, "wave_lens.py")
+    return JSONResponse({"ok": True, "present": os.path.exists(path), "path": path, "capabilities": ["tshark_packet_stream", "rf_signal_mapping", "protocol_color_mapping", "webcam_aura_overlay", "gpu_feedback_loop"] , "run_hint": "python3 integrations/wave_lens.py --iface <iface> (desktop GUI)"})
+
+@app.get("/api/integrations/systems-update-protocol/status")
+async def api_systems_update_protocol_status() -> JSONResponse:
+    base = os.path.join(_INTEGRATIONS_DIR, "systems_update_protocol")
+    present = os.path.exists(os.path.join(base, "main.py"))
+    components = {}
+    for name in ["engine", "dashboard", "orchestration", "analyzer", "ebpf"]:
+        components[name] = os.path.exists(os.path.join(base, name))
+    return JSONResponse({"ok": True, "present": present, "path": base, "components": components, "run_hint": "sudo python3 -m netwide.integrations.systems_update_protocol.main --analyze"})
+
+@app.get("/api/integrations/sum-organism/status")
+async def api_sum_organism_status() -> JSONResponse:
+    base = os.path.join(_INTEGRATIONS_DIR, "sum_organism")
+    present = os.path.exists(os.path.join(base, "orchestrator.py"))
+    modules = {}
+    for name in ["orchestrator.py","field_bridge.py","spore_bridge.py","mimic_bridge.py","unravel_bridge.py","aether_bridge.py","geometry_bridge.py","redteam_bridge.py"]:
+        modules[name] = os.path.exists(os.path.join(base, name))
+    return JSONResponse({"ok": True, "present": present, "path": base, "modules": modules})
+
+@app.post("/api/integrations/sum-organism/run")
+async def api_sum_organism_run(req: Dict[str, Any]) -> JSONResponse:
+    try:
+        mod = _sum_organism()
+        SumOrganism = getattr(mod, "SumOrganism")
+        from netwide.integrations.sum_organism.config import SumConfig
+        cfg = SumConfig()
+        if req.get("work_dir"):
+            cfg.work_dir = Path(str(req.get("work_dir"))).expanduser().resolve()
+            cfg.spool_dir = cfg.work_dir / "spool"
+        cfg.ensure()
+        org = SumOrganism(config=cfg)
+        brief = req.get("brief") if isinstance(req.get("brief"), dict) else {"name": str(req.get("name","sum-artifact")), "summary": str(req.get("summary","")), "stack":"python", "features":[]}
+        offline_files = req.get("offline_files") if isinstance(req.get("offline_files"), dict) else None
+        languages = req.get("languages") if isinstance(req.get("languages"), list) else ["python","javascript"]
+        report = await org.run(brief, concept=str(req.get("concept") or brief.get("name") or "sum"), languages=[str(x) for x in languages], offline_files=offline_files, run_sandbox=bool(req.get("run_sandbox", False)))
+        return JSONResponse({"ok": True, "report": report})
+    except Exception as e:
+        return JSONResponse({"ok": False, "error": f"{type(e).__name__}: {e}"}, status_code=400)
+
+
+
+def _spore_error(exc: Exception, status_code: int = 400) -> JSONResponse:
+    return JSONResponse({"ok": False, "error": f"{type(exc).__name__}: {exc}"}, status_code=status_code)
+
+
+_sovereign_peak = None
+
+
+def _sovereign_peak_spore():
+    global _sovereign_peak
+    if _sovereign_peak is None:
+        from netwide.sovereign_peak import SovereignPeakSpore
+        _sovereign_peak = SovereignPeakSpore()
+    return _sovereign_peak
+
+
+@app.get("/api/spore/peak/status")
+async def api_sovereign_peak_status() -> JSONResponse:
+    return JSONResponse(_sovereign_peak_spore().status())
+
+
+@app.post("/api/spore/peak/sign")
+async def api_sovereign_peak_sign(request: Request, req: Dict[str, Any]) -> JSONResponse:
+    """Sign a local capsule with strict Ed25519; requires admin."""
+    adm_err = _require_admin(request, privileged=True)
+    if adm_err:
+        return adm_err
+    try:
+        capsule = await asyncio.to_thread(
+            _sovereign_peak_spore().sign_payload_file,
+            req["path"],
+            node_id=str(req.get("node_id", "netwide")),
+            epoch=int(req.get("epoch", _sovereign_peak_spore().epoch + 1)),
+            payload=req.get("payload"),
+        )
+        return JSONResponse({"ok": True, "capsule": capsule.to_dict()})
+    except Exception as exc:
+        return _spore_error(exc)
+
+
+@app.post("/api/spore/peak/verify")
+async def api_sovereign_peak_verify(req: Dict[str, Any]) -> JSONResponse:
+    from netwide.sovereign_peak import verify_spore_capsule
+    try:
+        return JSONResponse(verify_spore_capsule(req.get("capsule") or req))
+    except Exception as exc:
+        return _spore_error(exc)
+
+
+@app.post("/api/spore/peak/ingest")
+async def api_sovereign_peak_ingest(request: Request, req: Dict[str, Any]) -> JSONResponse:
+    """Verify and ingest a signed local spore; no network gossip."""
+    adm_err = _require_admin(request, privileged=True)
+    if adm_err:
+        return adm_err
+    return JSONResponse(_sovereign_peak_spore().ingest_spore(req.get("capsule") or req))
+
+
+@app.get("/api/spore/tier-vi/status")
+async def api_spore_tier_vi_status() -> JSONResponse:
+    from netwide.spore_tier_vi import SPORE_TIER_VI_VERSION, find_spore_library
+    library = find_spore_library()
+    if library is None:
+        return JSONResponse({"ok": False, "available": False, "version": SPORE_TIER_VI_VERSION, "error": "native library not built"}, status_code=503)
+    return JSONResponse({"ok": True, "available": True, "version": SPORE_TIER_VI_VERSION, "library_path": str(library), "c_api": "spore_c_api.h"})
+
+
+@app.post("/api/spore/tier-vi/check-bbt")
+async def api_spore_check_bbt(req: Dict[str, Any]) -> JSONResponse:
+    try:
+        result = await asyncio.to_thread(lambda: _spore_tier_vi().check_bbt(req["B"], int(req["rows"]), int(req["cols"]), float(req.get("tol", 1e-9))))
+        return JSONResponse({"ok": True, "result": result})
+    except Exception as exc:
+        return _spore_error(exc)
+
+
+@app.post("/api/spore/tier-vi/aagc-step")
+async def api_spore_aagc(req: Dict[str, Any]) -> JSONResponse:
+    try:
+        value = await asyncio.to_thread(lambda: _spore_tier_vi().aagc_step(float(req["gain"]), float(req["alpha"]), float(req["energy"])))
+        return JSONResponse({"ok": True, "result": value})
+    except Exception as exc:
+        return _spore_error(exc)
+
+
+@app.post("/api/spore/tier-vi/stft")
+async def api_spore_stft(req: Dict[str, Any]) -> JSONResponse:
+    try:
+        result = await asyncio.to_thread(lambda: _spore_tier_vi().stft_entropy_curvature(req["x_real"], req.get("x_imag"), win=int(req["win"]), hop=int(req["hop"])))
+        return JSONResponse({"ok": True, **result})
+    except Exception as exc:
+        return _spore_error(exc)
+
+
+@app.post("/api/spore/tier-vi/latent-project")
+async def api_spore_latent(req: Dict[str, Any]) -> JSONResponse:
+    try:
+        result = await asyncio.to_thread(lambda: _spore_tier_vi().latent_project(req["x"], G=float(req["G"]), mu=req["mu"], B=req["B"], k_dim=int(req["k_dim"])))
+        return JSONResponse({"ok": True, "z": result})
+    except Exception as exc:
+        return _spore_error(exc)
+
+
+@app.post("/api/spore/tier-vi/qpop")
+async def api_spore_qpop(req: Dict[str, Any]) -> JSONResponse:
+    try:
+        result = await asyncio.to_thread(lambda: _spore_tier_vi().qpop(req["Z"], Nt=int(req["Nt"]), k_dim=int(req["k_dim"])))
+        return JSONResponse({"ok": True, **result})
+    except Exception as exc:
+        return _spore_error(exc)
+
+
+@app.post("/api/spore/tier-vi/kuramoto")
+async def api_spore_kuramoto(req: Dict[str, Any]) -> JSONResponse:
+    try:
+        result = await asyncio.to_thread(lambda: _spore_tier_vi().kuramoto(req["theta"]))
+        return JSONResponse({"ok": True, **result})
+    except Exception as exc:
+        return _spore_error(exc)
+
+
+@app.post("/api/spore/tier-vi/harmonic-sdf")
+async def api_spore_harmonic(req: Dict[str, Any]) -> JSONResponse:
+    try:
+        result = await asyncio.to_thread(lambda: _spore_tier_vi().generate_harmonic_sdf(req["freqs"], req["phases"], req["amps"], R0=float(req["R0"]), c=float(req["c"]), N=int(req["N"]), L=float(req["L"])))
+        return JSONResponse({"ok": True, "sdf": result, "length": len(result)})
+    except Exception as exc:
+        return _spore_error(exc)
+
+
+@app.post("/api/spore/tier-vi/gyroid-sdf")
+async def api_spore_gyroid(req: Dict[str, Any]) -> JSONResponse:
+    try:
+        result = await asyncio.to_thread(lambda: _spore_tier_vi().generate_gyroid_sdf(int(req["N"]), float(req["scale"]), float(req.get("isovalue", 0.0))))
+        return JSONResponse({"ok": True, "sdf": result, "length": len(result)})
+    except Exception as exc:
+        return _spore_error(exc)
+
+
+@app.post("/api/spore/tier-vi/marching-cubes")
+async def api_spore_marching_cubes(req: Dict[str, Any]) -> JSONResponse:
+    try:
+        result = await asyncio.to_thread(lambda: _spore_tier_vi().marching_cubes(
+            req["sdf"], Nx=int(req["Nx"]), Ny=int(req["Ny"]), Nz=int(req["Nz"]), dx=float(req["dx"]),
+            origin=tuple(req.get("origin", [0.0, 0.0, 0.0])), iso=float(req.get("iso", 0.0)),
+            max_verts=int(req.get("max_verts", 10_000_000)), max_faces=int(req.get("max_faces", 10_000_000)),
+        ))
+        return JSONResponse({"ok": True, **result})
+    except Exception as exc:
+        return _spore_error(exc)
+
+
+@app.post("/api/spore/tier-vi/export-stl")
+async def api_spore_export_stl(req: Dict[str, Any]) -> Response:
+    """Return native STL bytes; no caller-selected filesystem path."""
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / "spore.stl"
+            await asyncio.to_thread(lambda: _spore_tier_vi().export_stl(output, verts=req["verts"], faces=req["faces"]))
+            content = output.read_bytes()
+        return Response(content=content, media_type="model/stl", headers={"Content-Disposition": 'attachment; filename="spore.stl"'})
+    except Exception as exc:
+        return _spore_error(exc)
+
+
+@app.get("/api/capabilities")
+async def api_capabilities() -> JSONResponse:
+    """Broad discovery surface for controls, graph relations, and entitlements."""
+    from netwide.billing import FEATURE_REQUIREMENTS
+    sub = await asyncio.to_thread(subscription_engine.get_subscription_status)
+    return JSONResponse({
+        "ok": True,
+        "version": "4.9.0",
+        "control_capabilities": CONTROL_CAPABILITIES,
+        "graph_device_kinds": list(GRAPH_DEVICE_KINDS),
+        "graph_relations": list(GRAPH_RELATIONS),
+        "feature_requirements": {k: {"required_tier": v[0], "name": v[1]} for k, v in FEATURE_REQUIREMENTS.items()},
+        "subscription_tier": sub.get("tier"),
+        "max_nodes": sub.get("max_nodes"),
+        "endpoint_inventory_url": "/api/endpoints",
+        "openapi_url": app.openapi_url,
+    })
+
+
+@app.get("/api/endpoints")
+async def api_endpoint_inventory() -> JSONResponse:
+    """Machine-readable inventory of every registered HTTP route (not only /api)."""
+    rows = []
+    for route in app.routes:
+        methods = sorted((getattr(route, "methods", None) or set()) - {"HEAD", "OPTIONS"})
+        if not methods:
+            continue
+        rows.append({
+            "path": getattr(route, "path", ""),
+            "methods": methods,
+            "name": getattr(route, "name", ""),
+            "api": getattr(route, "path", "").startswith("/api/"),
+        })
+    rows.sort(key=lambda r: (r["path"], r["methods"]))
+    return JSONResponse({
+        "ok": True,
+        "count": len(rows),
+        "api_count": sum(1 for r in rows if r["api"]),
+        "openapi_url": app.openapi_url,
+        "endpoints": rows,
+    })
 
 
 @app.get("/api/health")
@@ -1252,14 +1762,31 @@ async def get_identity_graph(format: str = "json") -> Response:
         if parent:
             edges.append({"src": bssid, "dst": str(parent), "relation": "same_radio", "weight": 0.7, "confidence": ap.get("attribution_confidence") or 0.6})
     if format in ("graphviz", "svg"):
+        def _dot(value: Any) -> str:
+            return str(value or "").replace("\\", "\\\\").replace('"', '\\"').replace("\n", " ")
+
         lines = ["digraph netwide {", "  rankdir=LR;"]
         for n in nodes:
-            lines.append(f'  "{n["node_id"]}" [label="{str(n.get("label") or n["node_id"]).replace(chr(34), chr(39))}"]')
+            lines.append(f'  "{_dot(n["node_id"])}" [label="{_dot(n.get("label") or n["node_id"])}"]')
         for e in edges:
-            lines.append(f'  "{e["src"]}" -> "{e["dst"]}" [label="{e["relation"]}"]')
+            lines.append(f'  "{_dot(e["src"])}" -> "{_dot(e["dst"])}" [label="{_dot(e["relation"])}"]')
         lines.append("}")
-        svg = "\n".join(lines) + "\n"
-        return Response(content=svg, media_type="text/vnd.graphviz")
+        dot = "\n".join(lines) + "\n"
+        if format == "graphviz":
+            return Response(content=dot, media_type="text/vnd.graphviz")
+        # Dependency-free SVG rendering; Graphviz output remains available.
+        import html as _html
+        height = max(160, 60 + 32 * max(len(nodes), 1))
+        svg_lines = [
+            f'<svg xmlns="http://www.w3.org/2000/svg" width="960" height="{height}" viewBox="0 0 960 {height}">',
+            '<rect width="100%" height="100%" fill="white"/>',
+            '<g font-family="sans-serif" font-size="12">',
+        ]
+        for i, n in enumerate(nodes):
+            y = 32 + i * 32
+            svg_lines.append(f'<text x="12" y="{y}">{_html.escape(str(n.get("label") or n["node_id"]))}</text>')
+        svg_lines.extend(["</g>", "</svg>"])
+        return Response(content="\n".join(svg_lines), media_type="image/svg+xml")
     return JSONResponse({"ok": True, "kinds": list(GRAPH_DEVICE_KINDS), "relations": list(GRAPH_RELATIONS),
                          "nodes": nodes, "edges": edges, "count_nodes": len(nodes), "count_edges": len(edges)})
 
@@ -1295,7 +1822,7 @@ async def get_device_proof(device_key: str) -> JSONResponse:
     device = next((d for d in state.devices if str(d.get("device_key")) == device_key or str(d.get("mac")) == device_key or str(d.get("ip")) == device_key), None)
     if not device:
         raise HTTPException(status_code=404, detail=f"Device {device_key} not found")
-    aps = getattr(state, "wifi_aps", [])
+    aps = (state.wifi_spectrum or {}).get("access_points", []) or []
     vectors = extract_evidence_vectors(device, aps)
     verdict = fuse_evidence(vectors, default_identity=str(device.get("brand") or device.get("display_name") or "Generic Host"))
     return JSONResponse({
@@ -1356,7 +1883,7 @@ async def unified_control(device_key: str, req: ControlRequest) -> JSONResponse:
     except Exception:
         pass
     await asyncio.to_thread(net_db.append_ledger_entry, "operator", "CONTROL", f"{device_key}@{ip}", f"{req.capability}:{req.action} -> {res}")
-    await broadcast_ws({"type": "full_state", "data": state.to_snapshot()})
+    await broadcast_full_state()
     return JSONResponse(res)
 
 
@@ -1408,12 +1935,13 @@ async def undo_action(action_id: int) -> JSONResponse:
 
 
 @app.post("/api/action/firmware-audit")
-async def action_firmware_audit(req: DomainIntelRequest) -> JSONResponse:
-    """Firmware exposure audit. Body: target=firmware URL. Requires consent + Enterprise."""
+async def action_firmware_audit(req: FirmwareAuditRequest) -> JSONResponse:
+    """Firmware exposure audit. Requires explicit consent + Sovereign Enterprise."""
     gate = _require_tier("forensic_export")
     if gate:
         return gate
-    # DomainIntelRequest.target carries URL; require explicit device-derived consent via Trust UI
+    if not req.consent:
+        return JSONResponse({"ok": False, "error": "consent=true required (explicit operator confirmation)."}, status_code=409)
     res = await asyncio.to_thread(firmware_fetch_and_audit, req.target, True)
     try:
         await asyncio.to_thread(net_db.append_ledger_entry, "operator", "FIRMWARE_AUDIT", req.target[:200], str(res)[:300])
@@ -1464,7 +1992,7 @@ async def get_ble_census() -> JSONResponse:
 @app.get("/api/metrics")
 async def get_metrics() -> Response:
     """Prometheus exposition (no auth; observability hook for Enterprise)."""
-    snap = state.to_snapshot()
+    snap = await _snapshot_async()
     try:
         g = await asyncio.to_thread(net_db.get_graph)
         snap["graph_nodes"] = g.get("count_nodes", 0)
@@ -1501,7 +2029,7 @@ async def get_posture_diff() -> JSONResponse:
     """Diff last two posture snapshots (news-feed digest, S5.3)."""
     snaps = await asyncio.to_thread(net_db.get_last_snapshots, 2)
     if len(snaps) < 1:
-        snap = state.to_snapshot()
+        snap = await _snapshot_async()
         await asyncio.to_thread(net_db.save_posture_snapshot, {"meta": snap.get("meta"), "devices": [{"device_key": d.get("device_key"), "mac": d.get("mac"), "ip": d.get("ip")} for d in snap.get("devices", [])], "threats": snap.get("threats", [])})
         return JSONResponse({"ok": True, "note": "first snapshot saved; diff available after next scan", "diff": None})
     if len(snaps) < 2:
@@ -1640,7 +2168,7 @@ async def get_digest() -> JSONResponse:
         a = {"devices": snaps[0]["snapshot"].get("devices", []), "threats": snaps[0]["snapshot"].get("threats", []), "meta": snaps[0]["snapshot"].get("meta", {})}
         diff = posture_diff(b, a)
     hyps = await asyncio.to_thread(_compute_full_hypotheses, 50)
-    snap = state.to_snapshot()
+    snap = await _snapshot_async()
     posture = snap.get("security_posture") or snap.get("meta") or {}
     return JSONResponse(build_digest(diff, hyps, posture))
 
@@ -1739,7 +2267,7 @@ async def get_graph_kibana() -> Response:
 @app.get("/api/accuracy")
 async def get_accuracy_audit() -> JSONResponse:
     """S12 Accuracy Harness: 16-stage precision/recall, Brier score, and confusion-cost matrix."""
-    report = evaluate_accuracy()
+    report = await asyncio.to_thread(evaluate_accuracy)
     return JSONResponse(report)
 
 
@@ -1752,7 +2280,7 @@ async def export_evidence_bundle(req: EvidenceBundleRequest) -> JSONResponse:
     device = next((d for d in state.devices if str(d.get("device_key")) == req.device_key or str(d.get("mac")) == req.device_key or str(d.get("ip")) == req.device_key), None)
     if not device:
         device = {"device_key": req.device_key, "mac": req.device_key if ":" in req.device_key else "", "ip": req.device_key if "." in req.device_key else ""}
-    aps = getattr(state, "wifi_aps", [])
+    aps = (state.wifi_spectrum or {}).get("access_points", []) or []
     vectors = extract_evidence_vectors(device, aps)
     verdict = fuse_evidence(vectors, default_identity=str(device.get("brand") or "Generic Host"))
     ledger_entries = await asyncio.to_thread(net_db.get_ledger_entries, 100)
@@ -1853,7 +2381,7 @@ async def customize_device(request: Request, device_key: str, req: CustomizeDevi
     if not updated:
         raise HTTPException(status_code=404, detail=f"Device {device_key} not found")
     state.devices = await asyncio.to_thread(net_db.get_all_devices)
-    await broadcast_ws({"type": "full_state", "data": state.to_snapshot()})
+    await broadcast_full_state()
     return JSONResponse({"status": "ok", "device": updated})
 
 
@@ -1866,7 +2394,7 @@ async def delete_device_endpoint(request: Request, device_key: str) -> JSONRespo
     if not deleted:
         raise HTTPException(status_code=404, detail=f"Device {device_key} not found")
     state.devices = await asyncio.to_thread(net_db.get_all_devices)
-    await broadcast_ws({"type": "full_state", "data": state.to_snapshot()})
+    await broadcast_full_state()
     return JSONResponse({"ok": True, "deleted": device_key})
 
 
@@ -1985,14 +2513,14 @@ async def get_ipv6_audit_endpoint() -> JSONResponse:
 
 @app.get("/api/subnet/calc")
 async def get_subnet_calc_endpoint(cidr: str = "") -> JSONResponse:
-    target_cidr = cidr.strip() or (state.net_info.subnet_cidr if state.net_info else "192.168.12.0/24") or "192.168.12.0/24"
+    target_cidr = cidr.strip() or (state.net_info.cidr if state.net_info else "192.168.12.0/24") or "192.168.12.0/24"
     res = await asyncio.to_thread(calculate_subnet_cidr, target_cidr)
     return JSONResponse(res)
 
 
 @app.post("/api/subnet/calc")
 async def post_subnet_calc_endpoint(req: SubnetCalcRequest) -> JSONResponse:
-    target_cidr = req.cidr.strip() or (state.net_info.subnet_cidr if state.net_info else "192.168.12.0/24") or "192.168.12.0/24"
+    target_cidr = req.cidr.strip() or (state.net_info.cidr if state.net_info else "192.168.12.0/24") or "192.168.12.0/24"
     res = await asyncio.to_thread(calculate_subnet_cidr, target_cidr)
     return JSONResponse(res)
 
@@ -2246,6 +2774,7 @@ async def action_port_knock(req: PortKnockRequest) -> JSONResponse:
         req.protocol,
         req.delay_ms,
         req.verify_port,
+        dry_run=req.dry_run,
     )
     return JSONResponse(res)
 
@@ -2261,13 +2790,13 @@ async def action_quarantine(req: QuarantineRequest) -> JSONResponse:
         await asyncio.to_thread(net_db.update_device_customization, dkey, trust_state="watchlist")
         await asyncio.to_thread(net_db.append_ledger_entry, "operator", "QUARANTINE_RELEASE", f"{dkey}@{req.ip}", "Operator manually released host from quarantine")
         state.devices = await asyncio.to_thread(net_db.get_all_devices)
-        await broadcast_ws({"type": "full_state", "data": state.to_snapshot()})
+        await broadcast_full_state()
         return JSONResponse({"ok": True, "ip": req.ip, "quarantined": False, "released": released})
     entry = quarantine_engine.engage(req.ip, req.mac, reason="Guardian Shield Active Quarantine")
     await asyncio.to_thread(net_db.update_device_customization, dkey, trust_state="intruder")
     await asyncio.to_thread(net_db.append_ledger_entry, "operator", "QUARANTINE_ENGAGE", f"{dkey}@{req.ip}", "Operator engaged Guardian Shield active TCP RST quarantine")
     state.devices = await asyncio.to_thread(net_db.get_all_devices)
-    await broadcast_ws({"type": "full_state", "data": state.to_snapshot()})
+    await broadcast_full_state()
     return JSONResponse({"ok": True, "ip": req.ip, "quarantined": True, "entry": entry})
 
 
@@ -2276,7 +2805,25 @@ async def action_http_probe(req: HttpProbeRequest) -> JSONResponse:
     gate = _require_tier("http_probe")
     if gate:
         return gate
-    res = await asyncio.to_thread(probe_http_endpoint_custom, req.ip, req.port, req.path, req.method)
+    method = req.method.upper().strip()
+    allowed_methods = {"GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"}
+    if method not in allowed_methods:
+        return JSONResponse({"ok": False, "error": f"Unsupported HTTP method '{method}'."}, status_code=400)
+    if method not in {"GET", "HEAD", "OPTIONS"} and not req.confirm and not req.dry_run:
+        return JSONResponse({"ok": False, "error": "confirm=true required for state-changing HTTP methods."}, status_code=409)
+    res = await asyncio.to_thread(
+        probe_http_endpoint_custom,
+        req.ip,
+        req.port,
+        req.path,
+        method,
+        scheme=req.scheme,
+        headers=req.headers,
+        body=req.body,
+        timeout=req.timeout,
+        max_bytes=req.max_bytes,
+        dry_run=req.dry_run,
+    )
     return JSONResponse(res)
 
 
@@ -2285,7 +2832,19 @@ async def action_port_range_scan(req: PortRangeScanRequest) -> JSONResponse:
     gate = _require_tier("port_range_scan")
     if gate:
         return gate
-    res = await asyncio.to_thread(scan_custom_port_range, req.ip, req.start_port, req.end_port)
+    res = await asyncio.to_thread(
+        scan_custom_port_range,
+        req.ip,
+        req.start_port,
+        req.end_port,
+        max_ports=req.max_ports,
+        timeout=req.timeout,
+        scan_timeout=req.scan_timeout,
+        max_workers=req.max_workers,
+        service_detection=req.service_detection,
+        service_timeout=req.service_timeout,
+        dry_run=req.dry_run,
+    )
     return JSONResponse(res)
 
 
@@ -2316,31 +2875,80 @@ async def action_ping_burst(req: TargetIPRequest) -> JSONResponse:
     return JSONResponse(res)
 
 
-def _scrub_tool_output(text: Any) -> str:
-    """Remove absolute tool paths from subprocess stderr (info leak)."""
+def _scrub_tool_output(text: Any, limit: int = 4000) -> str:
+    """Remove absolute tool paths from subprocess output (info leak)."""
     s = str(text or "")
     for bad in ("/usr/bin/nmap", "/usr/bin/mtr", "/bin/sh", "/home/jg/"):
         s = s.replace(bad, "[redacted]")
-    return s[:4000]
+    return s[:max(0, int(limit))]
 
 
 @app.post("/api/action/deep-nmap")
-async def action_deep_nmap(req: TargetIPRequest) -> JSONResponse:
-    """Execute an on-demand Nmap Service Version (-sV --version-light) scan against a target IP."""
+async def action_deep_nmap(req: DeepNmapRequest) -> JSONResponse:
+    """Bounded Nmap service-version scan, with dry-run and structured diagnostics."""
     gate = _require_tier("deep_nmap")
     if gate:
         return gate
+    target = req.ip.strip()
+    try:
+        ip_obj = ipaddress.ip_address(target)
+    except ValueError:
+        return JSONResponse({"ok": False, "ip": target, "error": "Invalid IP address.", "probe_status": "invalid_target"}, status_code=400)
+
+    timeout = max(1.0, min(300.0, req.timeout))
+    max_output = max(0, min(1_000_000, req.max_output))
+    nmap_args = ["nmap", "-6" if ip_obj.version == 6 else "-4", "-sT", "-sV", "--version-light", "-F", "-T4", "--", str(ip_obj)]
+    if req.dry_run:
+        return JSONResponse({
+            "ok": True,
+            "ip": str(ip_obj),
+            "dry_run": True,
+            "command": nmap_args,
+            "network_packets_sent": 0,
+            "subprocesses_started": 0,
+            "timeout": timeout,
+            "probe_status": "dry_run",
+        })
+
     def _run_nmap() -> Dict[str, Any]:
         try:
             proc = subprocess.run(
-                ["nmap", "-sT", "-sV", "--version-light", "-F", "-T4", req.ip],
+                nmap_args,
                 capture_output=True,
                 text=True,
-                timeout=25.0,
+                timeout=timeout,
             )
-            return {"ok": proc.returncode == 0, "ip": req.ip, "output": _scrub_tool_output(proc.stdout or proc.stderr)}
-        except Exception as e:
-            return {"ok": False, "ip": req.ip, "output": _scrub_tool_output(e)}
+            output = _scrub_tool_output(proc.stdout or proc.stderr, max_output)
+            stderr = _scrub_tool_output(proc.stderr, max_output)
+            return {
+                "ok": proc.returncode == 0,
+                "ip": str(ip_obj),
+                "dry_run": False,
+                "command": nmap_args,
+                "returncode": proc.returncode,
+                "output": output,
+                "stderr": stderr,
+                "timed_out": False,
+                "probe_status": "complete" if proc.returncode == 0 else "nmap_error",
+            }
+        except subprocess.TimeoutExpired as exc:
+            output = _scrub_tool_output(exc.stdout, max_output)
+            stderr = _scrub_tool_output(exc.stderr, max_output)
+            return {
+                "ok": False,
+                "ip": str(ip_obj),
+                "dry_run": False,
+                "command": nmap_args,
+                "output": output,
+                "stderr": stderr,
+                "timed_out": True,
+                "timeout": timeout,
+                "probe_status": "timeout",
+            }
+        except FileNotFoundError:
+            return {"ok": False, "ip": str(ip_obj), "dry_run": False, "command": nmap_args, "error": "nmap executable not found", "probe_status": "tool_missing"}
+        except Exception as exc:
+            return {"ok": False, "ip": str(ip_obj), "dry_run": False, "command": nmap_args, "error": f"{type(exc).__name__}: {exc}", "probe_status": "error"}
 
     res = await asyncio.to_thread(_run_nmap)
     return JSONResponse(res)
@@ -2388,7 +2996,7 @@ async def action_area_scan() -> JSONResponse:
     if gate:
         return gate
     def _do_area_scan() -> Dict[str, Any]:
-        state.wifi_spectrum = wireless_engine.scan_wifi_spectrum(trigger_rescan=True, lan_devices=state.devices)
+        state.wifi_spectrum = wireless_engine.scan_wifi_spectrum(trigger_rescan=True, lan_devices=state.devices, interface=state.net_info.interface)
         state.bluetooth_radar = scan_bluetooth_radar()
         gateway_dev = next((d for d in state.devices if d.get("is_gateway")), None)
         gw_5g = gateway_dev.get("gateway_5g_info", {}) if gateway_dev else {}
@@ -2402,7 +3010,7 @@ async def action_area_scan() -> JSONResponse:
         )
 
     area_res = await asyncio.to_thread(_do_area_scan)
-    await broadcast_ws({"type": "full_state", "data": state.to_snapshot()})
+    await broadcast_full_state()
     return JSONResponse(area_res)
 
 
@@ -2419,7 +3027,7 @@ async def action_camera_sweep() -> JSONResponse:
         return gate
     def _sweep() -> Dict[str, Any]:
         onvif_devs = probe_onvif_ws_discovery(timeout=1.4)
-        wifi = wireless_engine.scan_wifi_spectrum(trigger_rescan=False, lan_devices=state.devices)
+        wifi = wireless_engine.scan_wifi_spectrum(trigger_rescan=False, lan_devices=state.devices, interface=state.net_info.interface)
         state.wifi_spectrum = wifi
         verified_vaps: List[Dict[str, Any]] = []
         suspect_rf: List[Dict[str, Any]] = []
@@ -2670,7 +3278,7 @@ async def get_subscription_status() -> JSONResponse:
 async def activate_license_endpoint(req: ActivateLicenseRequest) -> JSONResponse:
     res = await asyncio.to_thread(subscription_engine.activate_license_key, req.license_key)
     if res.get("ok"):
-        await broadcast_ws({"type": "full_state", "data": state.to_snapshot()})
+        await broadcast_full_state()
     return JSONResponse(res)
 
 
@@ -2681,7 +3289,7 @@ async def deactivate_license_endpoint(request: Request) -> JSONResponse:
     if adm_err:
         return adm_err
     res = await asyncio.to_thread(subscription_engine.deactivate_license)
-    await broadcast_ws({"type": "full_state", "data": state.to_snapshot()})
+    await broadcast_full_state()
     return JSONResponse(res)
 
 
@@ -2689,7 +3297,7 @@ async def deactivate_license_endpoint(request: Request) -> JSONResponse:
 async def start_free_trial_endpoint(req: StartTrialRequest) -> JSONResponse:
     res = await asyncio.to_thread(subscription_engine.start_free_trial, req.email)
     if res.get("ok"):
-        await broadcast_ws({"type": "full_state", "data": state.to_snapshot()})
+        await broadcast_full_state()
     return JSONResponse(res)
 
 
@@ -2709,7 +3317,7 @@ async def create_stripe_checkout_endpoint(req: CheckoutSessionRequest) -> JSONRe
 async def verify_stripe_session_endpoint(req: VerifyStripeSessionRequest) -> JSONResponse:
     res = await asyncio.to_thread(subscription_engine.verify_stripe_session_and_activate, req.session_id)
     if res.get("ok"):
-        await broadcast_ws({"type": "full_state", "data": state.to_snapshot()})
+        await broadcast_full_state()
     return JSONResponse(res)
 
 
@@ -2724,7 +3332,7 @@ async def configure_stripe_endpoint(request: Request, req: StripeConfigRequest) 
         req.publishable_key,
         req.webhook_secret,
     )
-    await broadcast_ws({"type": "full_state", "data": state.to_snapshot()})
+    await broadcast_full_state()
     return JSONResponse(res)
 
 
@@ -2734,7 +3342,7 @@ async def stripe_webhook_endpoint(request: Request) -> JSONResponse:
     sig = request.headers.get("stripe-signature", "")
     res = await asyncio.to_thread(subscription_engine.handle_stripe_webhook, raw_body, sig)
     if res.get("ok") and res.get("minted"):
-        await broadcast_ws({"type": "full_state", "data": state.to_snapshot()})
+        await broadcast_full_state()
     return JSONResponse(res)
 
 
@@ -2753,7 +3361,7 @@ async def admin_mint_license_endpoint(request: Request, req: MintLicenseRequest)
     )
     if req.auto_activate and minted.get("license_key"):
         await asyncio.to_thread(subscription_engine.activate_license_key, minted["license_key"])
-        await broadcast_ws({"type": "full_state", "data": state.to_snapshot()})
+        await broadcast_full_state()
     minted["subscription"] = await asyncio.to_thread(subscription_engine.get_subscription_status)
     return JSONResponse(minted)
 
@@ -2773,7 +3381,7 @@ async def admin_revoke_license_endpoint(request: Request, req: RevokeLicenseRequ
     if adm_err:
         return adm_err
     res = await asyncio.to_thread(subscription_engine.revoke_license, req.jti)
-    await broadcast_ws({"type": "full_state", "data": state.to_snapshot()})
+    await broadcast_full_state()
     return JSONResponse(res)
 
 
@@ -2786,7 +3394,7 @@ async def capture_marketing_lead_endpoint(req: CaptureLeadRequest) -> JSONRespon
         req.use_case,
     )
     if res.get("ok"):
-        await broadcast_ws({"type": "full_state", "data": state.to_snapshot()})
+        await broadcast_full_state()
     return JSONResponse(res)
 
 
@@ -2806,7 +3414,7 @@ async def admin_business_metrics_endpoint(request: Request) -> JSONResponse:
     if adm_err:
         return adm_err
     biz = await asyncio.to_thread(subscription_engine.business_metrics)
-    snap = state.to_snapshot()
+    snap = await _snapshot_async()
     biz["system"] = {
         "version": snap.get("meta", {}).get("version", ""),
         "scan_count": snap.get("meta", {}).get("scan_count", 0),
@@ -2825,7 +3433,7 @@ async def admin_watchtower_endpoint(request: Request) -> JSONResponse:
         return adm_err
 
     now = time.time()
-    snap = state.to_snapshot()
+    snap = await _snapshot_async()
     biz = await asyncio.to_thread(subscription_engine.business_metrics)
 
     # Live request feed (most recent first, capped for payload sanity)
@@ -2944,7 +3552,7 @@ async def websocket_endpoint(ws: WebSocket) -> None:
         "since": time.time(),
     }
     try:
-        await ws.send_json({"type": "full_state", "data": state.to_snapshot()})
+        await ws.send_json({"type": "full_state", "data": await _snapshot_async()})
         while True:
             msg = await ws.receive_text()
             if msg == "ping":

@@ -2,6 +2,8 @@ package com.netwide.mobile;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.DownloadManager;
+import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -12,17 +14,23 @@ import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
 import android.hardware.camera2.CameraManager;
 import android.net.DhcpInfo;
+import android.net.Uri;
 import android.net.wifi.ScanResult;
 import android.net.wifi.WifiInfo;
 import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.os.VibratorManager;
+import android.provider.MediaStore;
+import android.util.Base64;
 import android.view.Window;
 import android.view.WindowManager;
+import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.URLUtil;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -31,7 +39,10 @@ import android.webkit.WebViewClient;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.net.HttpURLConnection;
@@ -71,8 +82,8 @@ public class MainActivity extends Activity implements SensorEventListener {
 
         Window window = getWindow();
         window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-        window.setStatusBarColor(Color.parseColor("#090D14"));
-        window.setNavigationBarColor(Color.parseColor("#090D14"));
+        window.setStatusBarColor(Color.parseColor("#FFFFFF"));
+        window.setNavigationBarColor(Color.parseColor("#FFFFFF"));
 
         wifiManager = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
         sensorManager = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
@@ -88,7 +99,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         requestRuntimePermissions();
 
         webView = new WebView(this);
-        webView.setBackgroundColor(Color.parseColor("#090D14"));
+        webView.setBackgroundColor(Color.parseColor("#FFFFFF"));
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
@@ -103,6 +114,28 @@ public class MainActivity extends Activity implements SensorEventListener {
         webView.setWebViewClient(new WebViewClient());
         webView.setWebChromeClient(new WebChromeClient());
         webView.addJavascriptInterface(new AndroidNativeBridge(), "AndroidNative");
+
+        // HTTP(S) downloads (APK, exports, generated files): hand them to Android DownloadManager.
+        webView.setDownloadListener((url, userAgent, contentDisposition, mimetype, contentLength) -> {
+            try {
+                if (url == null || url.isEmpty()) return;
+                if (url.startsWith("http://") || url.startsWith("https://")) {
+                    DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url));
+                    String fileName = URLUtil.guessFileName(url, contentDisposition, mimetype);
+                    request.setTitle(fileName);
+                    request.setDescription("Netwide download");
+                    request.setMimeType((mimetype == null || mimetype.isEmpty()) ? "application/octet-stream" : mimetype);
+                    request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                    if (userAgent != null && !userAgent.isEmpty()) request.addRequestHeader("User-Agent", userAgent);
+                    String cookie = CookieManager.getInstance().getCookie(url);
+                    if (cookie != null && !cookie.isEmpty()) request.addRequestHeader("Cookie", cookie);
+                    DownloadManager manager = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
+                    if (manager != null) manager.enqueue(request);
+                }
+            } catch (Exception e) {
+                android.widget.Toast.makeText(MainActivity.this, "Download failed", android.widget.Toast.LENGTH_SHORT).show();
+            }
+        });
 
         setContentView(webView);
         webView.loadUrl("file:///android_asset/mobile.html");
@@ -220,6 +253,87 @@ public class MainActivity extends Activity implements SensorEventListener {
         @JavascriptInterface
         public boolean isNativeApp() {
             return true;
+        }
+
+        /**
+         * Save generated/base64 content (e.g. Spore STL exports) to shared Downloads.
+         * On Android Q+ uses MediaStore.Downloads; no storage permission is required
+         * for content the app itself creates. Returns JSON {ok,path,name} or {ok:false,error}.
+         */
+        @JavascriptInterface
+        public String saveBase64File(String base64Data, String fileName, String mimeType) {
+            try {
+                if (base64Data == null || base64Data.isEmpty()) throw new IllegalArgumentException("empty data");
+                int comma = base64Data.indexOf(',');
+                String encoded = base64Data.startsWith("data:") && comma >= 0 ? base64Data.substring(comma + 1) : base64Data;
+                byte[] bytes = Base64.decode(encoded, Base64.DEFAULT);
+
+                String safeName = (fileName == null ? "" : fileName).trim().replaceAll("[^A-Za-z0-9._-]+", "_");
+                if (safeName.isEmpty()) safeName = "download.bin";
+                String type = (mimeType == null || mimeType.isEmpty()) ? "application/octet-stream" : mimeType;
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    ContentValues values = new ContentValues();
+                    values.put(MediaStore.MediaColumns.DISPLAY_NAME, safeName);
+                    values.put(MediaStore.MediaColumns.MIME_TYPE, type);
+                    values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Netwide");
+                    values.put(MediaStore.MediaColumns.IS_PENDING, 1);
+                    Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                    if (uri == null) throw new IllegalStateException("MediaStore insert returned null");
+                    try (OutputStream out = getContentResolver().openOutputStream(uri)) {
+                        if (out == null) throw new IllegalStateException("openOutputStream returned null");
+                        out.write(bytes);
+                        out.flush();
+                    }
+                    ContentValues complete = new ContentValues();
+                    complete.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                    getContentResolver().update(uri, complete, null, null);
+                    JSONObject result = new JSONObject();
+                    result.put("ok", true);
+                    result.put("name", safeName);
+                    result.put("path", uri.toString());
+                    result.put("location", Environment.DIRECTORY_DOWNLOADS + "/Netwide/" + safeName);
+                    return result.toString();
+                } else {
+                    File dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+                    if (dir == null) dir = getFilesDir();
+                    if (!dir.exists()) dir.mkdirs();
+                    File output = new File(dir, safeName);
+                    try (FileOutputStream out = new FileOutputStream(output)) {
+                        out.write(bytes);
+                        out.flush();
+                    }
+                    JSONObject result = new JSONObject();
+                    result.put("ok", true);
+                    result.put("name", safeName);
+                    result.put("path", output.getAbsolutePath());
+                    return result.toString();
+                }
+            } catch (Exception e) {
+                try {
+                    JSONObject result = new JSONObject();
+                    result.put("ok", false);
+                    result.put("error", e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
+                    return result.toString();
+                } catch (Exception ignored) {
+                    return "{\"ok\":false,\"error\":\"save failed\"}";
+                }
+            }
+        }
+
+        /** Trigger DownloadManager for an arbitrary API_BASE-prefixed HTTP(S) URL. */
+        @JavascriptInterface
+        public void openDownload(String url) {
+            try {
+                if (url == null || !(url.startsWith("http://") || url.startsWith("https://"))) return;
+                DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url));
+                String fileName = URLUtil.guessFileName(url, null, null);
+                request.setTitle(fileName);
+                request.setDescription("Netwide download");
+                request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                DownloadManager manager = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
+                if (manager != null) manager.enqueue(request);
+            } catch (Exception ignored) {}
         }
 
         @JavascriptInterface

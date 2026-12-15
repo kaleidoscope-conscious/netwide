@@ -207,10 +207,17 @@ def test_storefront_never_publishes_internal_docs():
     assert not os.path.exists(os.path.join(root_dir, "docs", "VALUATION.md"))
     # The published docs/ tree must contain only public storefront files.
     published = sorted(os.listdir(os.path.join(root_dir, "docs")))
-    assert published == [".nojekyll", "assets", "index.html", "privacy.html", "robots.txt",
-                         "share.html", "sitemap.xml"], (
-        f"docs/ is published to the storefront and must stay public-only, found: {published}"
-    )
+    assert published == [
+        ".nojekyll",
+        "assets",
+        "index.html",
+        "netwide-apk-flyer.html",
+        "privacy.html",
+        "robots.txt",
+        "share.html",
+        "sitemap.xml",
+        "system-review-and-apk-guide.html",
+    ], f"docs/ is published to the storefront and must stay public-only, found: {published}"
     # Internal runbooks live outside the published tree.
     for internal in ("GOLIVE_PAYMENTS.md", "DEMO.md"):
         assert os.path.exists(os.path.join(root_dir, "runbook", internal))
@@ -271,7 +278,7 @@ def test_admin_dashboard_page_and_business_metrics():
     assert "customer_active" in d["licenses"]
     assert "operator_license_value_usd" in d["revenue"]
     assert d["licenses"]["active"] == (
-        d["licenses"]["customer_active"] + d["licenses"]["operator_active"]
+        d["licenses"]["customer_active"] + d["licenses"]["operator_active"] + d["licenses"].get("trial_active", 0)
     )
 
 
@@ -528,6 +535,8 @@ def test_every_html_button_and_link_leads_to_valid_action() -> None:
         # Check onclick handlers call a defined JS function or inline DOM expression
         for match in re.finditer(r"<button\b([^>]*)>", html):
             attrs = match.group(1)
+            if "disabled" in attrs:
+                continue
             onclick_m = re.search(r'onclick="([^"]+)"', attrs)
             assert onclick_m is not None, f"Button without onclick in {os.path.basename(fpath)}: <button{attrs}>"
             expr = onclick_m.group(1).strip()

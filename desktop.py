@@ -108,17 +108,17 @@ def launch_desktop_app() -> None:
     win.resize(1580, 960)
     win.setStyleSheet(
         """
-        QMainWindow { background-color: #0a0c10; color: #e2e8f0; }
+        QMainWindow { background-color: #ffffff; color: #0f172a; }
         QToolBar {
-            background-color: #10131a;
-            border-bottom: 1px solid #1f2633;
+            background-color: #ffffff;
+            border-bottom: 1px solid #d9e0ea;
             spacing: 6px;
             padding: 4px 12px;
         }
         QToolButton {
-            background-color: #161a24;
-            color: #e2e8f0;
-            border: 1px solid #2d3748;
+            background-color: #f1f5f9;
+            color: #0f172a;
+            border: 1px solid #c2ccda;
             border-radius: 4px;
             padding: 4px 10px;
             font-family: Inter, sans-serif;
@@ -126,13 +126,13 @@ def launch_desktop_app() -> None:
             font-weight: 500;
         }
         QToolButton:hover {
-            border-color: #3b82f6;
-            background-color: #1c212e;
+            border-color: #1d4ed8;
+            background-color: #e8eef7;
         }
         QStatusBar {
-            background-color: #10131a;
-            color: #94a3b8;
-            border-top: 1px solid #1f2633;
+            background-color: #ffffff;
+            color: #475569;
+            border-top: 1px solid #d9e0ea;
             font-family: monospace;
             font-size: 11px;
         }

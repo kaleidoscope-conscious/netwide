@@ -6,23 +6,23 @@
   <title>Netwide — Commercial Pricing, Licensing & Downloads</title>
   <style>
     :root {
-      --bg: #070a10;
+      --bg: #ffffff;
       --surface: #0e1420;
       --card: #131b2b;
-      --border: #1f2b3e;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --sky: #38bdf8;
-      --emerald: #10b981;
+      --border: #dbe2ea;
+      --text: #111827;
+      --muted: #4b5b70;
+      --sky: #0369a1;
+      --emerald: #047857;
       --purple: #a78bfa;
-      --amber: #f59e0b;
+      --amber: #b45309;
       --mono: 'JetBrains Mono', 'SFMono-Regular', Consolas, monospace;
       --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      background: radial-gradient(circle at 50% 0%, rgba(14, 165, 233, 0.14), #070a10 55%);
+      background: radial-gradient(circle at 50% 0%, rgba(14, 165, 233, 0.10), #ffffff 55%);
       color: var(--text);
       font-family: var(--sans);
       line-height: 1.55;
@@ -43,12 +43,12 @@
       font-weight: 800;
       font-size: 18px;
       text-decoration: none;
-      color: #fff;
+      color: #111827;
     }
     .logo {
       width: 36px; height: 36px;
       border-radius: 9px;
-      background: linear-gradient(135deg, #0ea5e9, #10b981);
+      background: linear-gradient(135deg, #0369a1, #047857);
       display: flex; align-items: center; justify-content: center;
       color: #05080f; font-weight: 900;
     }
@@ -61,7 +61,7 @@
       border-radius: 8px;
       border: 1px solid var(--border);
       background: var(--card);
-      color: #fff;
+      color: #111827;
       font-weight: 600;
       font-size: 13.5px;
       cursor: pointer;
@@ -70,11 +70,11 @@
     }
     .btn:hover { border-color: var(--sky); }
     .btn-primary {
-      background: linear-gradient(135deg, #0284c7, #0ea5e9);
-      border-color: #38bdf8;
+      background: linear-gradient(135deg, #0284c7, #0369a1);
+      border-color: #0369a1;
     }
     .btn-emerald {
-      background: linear-gradient(135deg, #059669, #10b981);
+      background: linear-gradient(135deg, #059669, #047857);
       border-color: #34d399;
     }
     .hero {
@@ -92,7 +92,7 @@
       font-weight: 700;
       background: rgba(56, 189, 248, 0.14);
       border: 1px solid rgba(56, 189, 248, 0.35);
-      color: var(--sky);
+      color: #075985;
       margin-bottom: 14px;
     }
     h1 {
@@ -144,7 +144,7 @@
       box-shadow: 0 12px 40px rgba(14, 165, 233, 0.14);
     }
     .p-card.ent {
-      border-color: #10b981;
+      border-color: #047857;
       box-shadow: 0 12px 44px rgba(16, 185, 129, 0.16);
     }
     .price-big {
@@ -158,7 +158,7 @@
       padding: 0;
       margin: 18px 0 24px 0;
       font-size: 13.5px;
-      color: #cbd5e1;
+      color: #374151;
     }
     .feat-list li {
       padding: 6px 0;
@@ -175,13 +175,15 @@
     .input {
       background: #080c14;
       border: 1px solid #2e405c;
-      color: #fff;
+      color: #111827;
       padding: 10px 14px;
       border-radius: 8px;
       font-family: var(--mono);
       font-size: 13px;
     }
-  </style>
+      /* contrast: AA on the light pill tint */
+    .pill { color: #075985; }
+</style>
 </head>
 <body>
   <nav class="nav">
@@ -212,7 +214,7 @@
       <button id="btnLifetime" class="btn" style="border-color:#a855f7;color:#e9d5ff;" onclick="setCycle('lifetime')">👑 Founder's Lifetime (One-Time)</button>
       <input type="email" id="buyerEmail" class="input" style="min-width:250px;" placeholder="Enter subscriber email…" value="founder@netwide.io" />
     </div>
-    <div id="heroStatusBanner" style="display:none;max-width:860px;margin:0 auto 12px auto;padding:12px 16px;border-radius:10px;border:1px solid #38bdf8;background:rgba(14,20,32,0.95);font-family:var(--mono);font-size:12.5px;text-align:left;"></div>
+    <div id="heroStatusBanner" style="display:none;max-width:860px;margin:0 auto 12px auto;padding:12px 16px;border-radius:10px;border:1px solid #0369a1;background:rgba(14,20,32,0.95);font-family:var(--mono);font-size:12.5px;text-align:left;"></div>
   </section>
 
   <section class="pricing-wrap">
@@ -220,7 +222,7 @@
       <!-- Community -->
       <div class="p-card">
         <div>
-          <span class="pill" style="background:rgba(148,163,184,0.15);color:#cbd5e1;border-color:#475569;">COMMUNITY EDITION</span>
+          <span class="pill" style="background:rgba(148,163,184,0.15);color:#334155;border-color:#475569;">COMMUNITY EDITION</span>
           <h2 style="margin:6px 0 4px 0;">Community Free</h2>
           <div class="price-big">$0 <span style="font-size:14px;color:var(--muted);font-weight:500;">/ forever</span></div>
           <p style="font-size:13px;color:var(--muted);">Essential subnet inventory, hardware OUI lookup, Ping Burst &amp; Wake-on-LAN.</p>
@@ -259,7 +261,7 @@
       <!-- Sovereign Enterprise -->
       <div class="p-card ent">
         <div>
-          <span class="pill" style="background:rgba(16,185,129,0.16);color:#34d399;border-color:#10b981;">SOVEREIGN ENTERPRISE</span>
+          <span class="pill" style="background:rgba(16,185,129,0.16);color:#34d399;border-color:#047857;">SOVEREIGN ENTERPRISE</span>
           <h2 style="margin:6px 0 4px 0;color:#34d399;">Sovereign Enterprise</h2>
           <div class="price-big" id="entPrice">$29.99 <span style="font-size:14px;color:var(--muted);font-weight:500;">/ month</span></div>
           <p style="font-size:13px;color:var(--muted);">Autonomous Host Quarantine, Cryptographic Protocol Auditors, Wire DPI/JA3 &amp; Forensic Exports.</p>
@@ -292,12 +294,12 @@
     </div>
   </section>
 
-  <div id="pricingToast" style="display:none;position:fixed;bottom:24px;right:24px;z-index:10000;background:#0f172a;border:1px solid #38bdf8;color:#fff;padding:12px 18px;border-radius:10px;font-family:var(--mono);font-size:12.5px;font-weight:700;box-shadow:0 12px 32px rgba(0,0,0,0.75);"></div>
+  <div id="pricingToast" style="display:none;position:fixed;bottom:24px;right:24px;z-index:10000;background:#ffffff;border:1px solid #0369a1;color:#111827;padding:12px 18px;border-radius:10px;font-family:var(--mono);font-size:12.5px;font-weight:700;box-shadow:0 12px 32px rgba(0,0,0,0.75);"></div>
 
   <script>
     let cycle = 'monthly';
 
-    function showPricingToast(text, borderColor = '#38bdf8') {
+    function showPricingToast(text, borderColor = '#0369a1') {
       const t = document.getElementById('pricingToast');
       if (!t) return;
       t.style.borderColor = borderColor;
@@ -307,7 +309,7 @@
       window._pToastTimer = setTimeout(() => { t.style.display = 'none'; }, 3600);
     }
 
-    function showBanner(htmlContent, color = '#38bdf8') {
+    function showBanner(htmlContent, color = '#0369a1') {
       const b = document.getElementById('heroStatusBanner');
       const m = document.getElementById('statusMsg');
       if (b) {
@@ -335,11 +337,11 @@
       } else if (c === 'annual') {
         document.getElementById('proPrice').innerHTML = '$99 <span style="font-size:14px;color:var(--muted);font-weight:500;">/ year</span>';
         document.getElementById('entPrice').innerHTML = '$299 <span style="font-size:14px;color:var(--muted);font-weight:500;">/ year</span>';
-        showPricingToast('Selected: Annual Billing (Save 17%)', '#38bdf8');
+        showPricingToast('Selected: Annual Billing (Save 17%)', '#0369a1');
       } else {
         document.getElementById('proPrice').innerHTML = '$9.99 <span style="font-size:14px;color:var(--muted);font-weight:500;">/ month</span>';
         document.getElementById('entPrice').innerHTML = '$29.99 <span style="font-size:14px;color:var(--muted);font-weight:500;">/ month</span>';
-        showPricingToast('Selected: Monthly Billing', '#38bdf8');
+        showPricingToast('Selected: Monthly Billing', '#0369a1');
       }
     }
 
@@ -381,8 +383,8 @@
 
     async function checkout(tier) {
       const email = document.getElementById('buyerEmail').value.trim() || 'subscriber@netwide.io';
-      showBanner(`⟳ Creating Stripe Checkout Session for <strong>${tier.toUpperCase()} (${cycle.toUpperCase()})</strong>…`, '#38bdf8');
-      showPricingToast(`⟳ Connecting to Stripe Checkout (${tier.toUpperCase()})…`, '#38bdf8');
+      showBanner(`⟳ Creating Stripe Checkout Session for <strong>${tier.toUpperCase()} (${cycle.toUpperCase()})</strong>…`, '#0369a1');
+      showPricingToast(`⟳ Connecting to Stripe Checkout (${tier.toUpperCase()})…`, '#0369a1');
       const res = await fetch('/api/subscription/checkout', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
@@ -399,7 +401,7 @@
           `</div>`,
           '#fbbf24'
         );
-        showPricingToast('Opening secure Stripe checkout…', '#f59e0b');
+        showPricingToast('Opening secure Stripe checkout…', '#b45309');
         document.getElementById('heroStatusBanner').scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
     }
@@ -414,8 +416,8 @@
       if (res.ok && res.trial_license) {
         document.getElementById('licKeyInput').value = res.trial_license.license_key || '';
       }
-      showBanner(res.ok ? `✓ <strong>${res.message}</strong> &bull; <a href="/?desktop=1" style="color:#fff;text-decoration:underline;">Open Workbench &rarr;</a>` : `✕ ${res.error}`, res.ok ? '#34d399' : '#f87171');
-      showPricingToast(res.ok ? `✓ ${res.message}` : `✕ ${res.error}`, res.ok ? '#10b981' : '#ef4444');
+      showBanner(res.ok ? `✓ <strong>${res.message}</strong> &bull; <a href="/?desktop=1" style="color:#0369a1;text-decoration:underline;">Open Workbench &rarr;</a>` : `✕ ${res.error}`, res.ok ? '#34d399' : '#f87171');
+      showPricingToast(res.ok ? `✓ ${res.message}` : `✕ ${res.error}`, res.ok ? '#047857' : '#b91c1c');
       loadStatus();
     }
 
@@ -424,7 +426,7 @@
       const license_key = inp.value.trim();
       if (!license_key) {
         showBanner('⚠ Please paste a signed <code>NP1-PRO-...</code> or <code>NP1-ENTERPRISE-...</code> license key below, or click <strong>Start 7-Day Free Pro Trial</strong>.', '#fbbf24');
-        showPricingToast('Paste an NP1-* license key first, or click Start 7-Day Free Pro Trial', '#f59e0b');
+        showPricingToast('Paste an NP1-* license key first, or click Start 7-Day Free Pro Trial', '#b45309');
         inp.focus();
         return;
       }
@@ -433,8 +435,8 @@
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({license_key})
       }).then(r => r.json());
-      showBanner(res.ok ? `✓ <strong>${res.message}</strong> &bull; <a href="/?desktop=1" style="color:#fff;text-decoration:underline;">Open Workbench &rarr;</a>` : `✕ ${res.error}`, res.ok ? '#34d399' : '#f87171');
-      showPricingToast(res.ok ? `✓ ${res.message}` : `✕ ${res.error}`, res.ok ? '#10b981' : '#ef4444');
+      showBanner(res.ok ? `✓ <strong>${res.message}</strong> &bull; <a href="/?desktop=1" style="color:#0369a1;text-decoration:underline;">Open Workbench &rarr;</a>` : `✕ ${res.error}`, res.ok ? '#34d399' : '#f87171');
+      showPricingToast(res.ok ? `✓ ${res.message}` : `✕ ${res.error}`, res.ok ? '#047857' : '#b91c1c');
       loadStatus();
     }
 

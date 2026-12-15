@@ -12,6 +12,7 @@ import hashlib
 import ipaddress
 import math
 import re
+import urllib.parse
 import urllib.request
 from typing import Any, Dict, List
 
@@ -26,10 +27,24 @@ _OFFLINE_CVE_HINTS: Dict[str, List[str]] = {
     "5.3.9": ["Check D-Link/TP-Link era firmware advisories"],
 }
 
+_RFC1918_NETWORKS = tuple(ipaddress.ip_network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"))
+
+
 def is_rfc1918_target(url: str) -> bool:
+    """Allow only literal RFC1918/IPv6-ULA hosts over HTTP(S), never loopback/metadata."""
     try:
-        host = re.sub(r"^https?://", "", str(url).strip()).split("/", 1)[0].split(":", 1)[0]
-        return ipaddress.ip_address(host).is_private  # RFC1918 + loopback family
+        parsed = urllib.parse.urlsplit(str(url).strip())
+        if parsed.scheme.lower() not in ("http", "https") or not parsed.hostname or parsed.username or parsed.password:
+            return False
+        host = parsed.hostname
+        if host.lower() in ("localhost", "metadata.google.internal") or host.endswith(".localhost"):
+            return False
+        ip = ipaddress.ip_address(host)
+        if ip.is_loopback or ip.is_link_local or ip.is_multicast or ip.is_unspecified or ip.is_reserved:
+            return False
+        if ip.version == 4:
+            return any(ip in network for network in _RFC1918_NETWORKS)
+        return ip.is_private  # IPv6 unique-local address (not link-local/loopback)
     except Exception:
         return False
 
@@ -112,8 +127,16 @@ def fetch_and_audit(url: str, consent: bool = False) -> Dict[str, Any]:
     if not is_rfc1918_target(url):
         return {"ok": False, "error": "SSRF guard: firmware URL must be RFC1918 LAN host only."}
     try:
+        class _NoRedirect(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, req, fp, code, msg, headers, newurl):
+                return None
+
+        opener = urllib.request.build_opener(_NoRedirect)
         req = urllib.request.Request(url, headers={"User-Agent": "Netwide/4.5-FirmwareAudit"})
-        with urllib.request.urlopen(req, timeout=5.0) as resp:
+        with opener.open(req, timeout=5.0) as resp:
+            # Re-check the final URL in case a custom handler changes it.
+            if not is_rfc1918_target(resp.geturl()):
+                return {"ok": False, "error": "SSRF guard: firmware redirect target rejected."}
             blob = resp.read(_MAX_FIRMWARE_BYTES + 1)
         if len(blob) > _MAX_FIRMWARE_BYTES:
             return {"ok": False, "error": "firmware exceeds 30MB cap"}

@@ -9,6 +9,7 @@ from __future__ import annotations
 import concurrent.futures
 import json
 import math
+import os
 import re
 import socket
 import statistics
@@ -253,14 +254,15 @@ class WirelessSpectrumEngine:
         self,
         trigger_rescan: bool = False,
         lan_devices: Optional[List[Dict[str, Any]]] = None,
+        interface: Optional[str] = None,
     ) -> Dict[str, Any]:
         aps: List[Dict[str, Any]] = []
         now_ts = time.time()
-        iw_map = parse_iw_scan_dump("wlo1")
+        wifi_interface = (interface or os.environ.get("NETWIDE_WIFI_INTERFACE") or "wlo1").strip()
+        iw_map = parse_iw_scan_dump(wifi_interface)
 
         try:
-            out = subprocess.check_output(
-                [
+            nmcli_args = [
                     "nmcli",
                     "-t",
                     "-c",
@@ -270,14 +272,18 @@ class WirelessSpectrumEngine:
                     "dev",
                     "wifi",
                     "list",
+                    "ifname",
+                    wifi_interface,
                     "--rescan",
                     "yes" if trigger_rescan else "auto",
-                ],
+            ]
+            out = subprocess.check_output(
+                nmcli_args,
                 stderr=subprocess.DEVNULL,
                 timeout=4.5,
             ).decode("utf-8", errors="ignore")
 
-            iw_after = parse_iw_scan_dump("wlo1")
+            iw_after = parse_iw_scan_dump(wifi_interface)
             for b_k, b_v in iw_after.items():
                 merged = iw_map.setdefault(b_k, {})
                 for k, v in b_v.items():
@@ -639,11 +645,30 @@ class WirelessSpectrumEngine:
 
         best_5 = min(cand_5, key=lambda c: (scores_5.get(c, 0.0), ap_counts_5.get(c, 0)))
 
+        def _congestion_pct(score: float) -> float:
+            # Heuristic: normalize interference score into a 0-100 congestion indicator.
+            return round(min(100.0, max(0.0, score)), 1)
+
+        b24 = {
+            "recommended_channel": best_24,
+            "congestion_score": _congestion_pct(scores_24.get(best_24, 0.0)),
+            "co_channel_aps": ap_counts_24.get(best_24, 0),
+            "rationale": f"lowest interference score among non-overlapping channels ({scores_24.get(best_24, 0.0)})",
+        }
+        b5 = {
+            "recommended_channel": best_5,
+            "congestion_score": _congestion_pct(scores_5.get(best_5, 0.0)),
+            "co_channel_aps": ap_counts_5.get(best_5, 0),
+            "rationale": f"lowest interference score among evaluated 5 GHz channels ({scores_5.get(best_5, 0.0)})",
+        }
         return {
             "recommended_24ghz_channel": best_24,
             "best_24ghz_channel": best_24,
             "recommended_5ghz_channel": best_5,
             "best_5ghz_channel": best_5,
+            # legacy/CLI-compatible shape
+            "band_24ghz": b24,
+            "band_5ghz": b5,
             "non_overlapping_24ghz": [
                 {"channel": c, "interference_score": scores_24[c], "co_channel_aps": ap_counts_24[c], "recommended": c == best_24}
                 for c in non_overlapping_24
@@ -1311,14 +1336,15 @@ def fetch_wan_intelligence(gateway_ip: str = "192.168.12.1") -> Dict[str, Any]:
     """Fetch public WAN IP, ISP/ASN, geolocation coordinates, and DNS resolver benchmarks."""
     wan_info: Dict[str, Any] = {
         "public_ip": "Unknown",
-        "isp": "T-Mobile USA, Inc. (5G Home Internet)",
-        "asn": "AS21928",
+        "isp": "Unknown",
+        "asn": "",
         "city": "",
         "region": "",
-        "country": "US",
-        "latitude": 40.7128,
-        "longitude": -74.0060,
-        "timezone": "America/New_York",
+        "country": "",
+        "latitude": None,
+        "longitude": None,
+        "timezone": "",
+        "status": "unknown",
         "dns_benchmarks": benchmark_dns_resolvers(gateway_ip),
     }
 
@@ -1333,7 +1359,9 @@ def fetch_wan_intelligence(gateway_ip: str = "192.168.12.1") -> Dict[str, Any]:
                     wan_info["asn"] = data.get("as") or str(data.get("connection", {}).get("asn", "")) or wan_info["asn"]
                     wan_info["city"] = data.get("city", "")
                     wan_info["region"] = data.get("regionName") or data.get("region", "")
-                    wan_info["country"] = data.get("country", "US")
+                    wan_info["country"] = data.get("country", "")
+                    wan_info["timezone"] = data.get("timezone", "")
+                    wan_info["status"] = "ok"
                     if data.get("lat") is not None or data.get("latitude") is not None:
                         wan_info["latitude"] = float(data.get("lat") if data.get("lat") is not None else data.get("latitude"))
                         wan_info["longitude"] = float(data.get("lon") if data.get("lon") is not None else data.get("longitude"))

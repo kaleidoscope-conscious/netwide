@@ -21,6 +21,26 @@ def test_freq_to_channel():
     assert _freq_to_channel(9999) == 0
 
 
+def test_channel_recommendations_shape_and_choice():
+    from netwide.wireless import WirelessSpectrumEngine
+    aps = [
+        {'ssid':'A','bssid':'00:11:22:33:44:55','channel':1,'signal_dbm':-50,'station_count':2},
+        {'ssid':'B','bssid':'00:11:22:33:44:56','channel':6,'signal_dbm':-70,'station_count':0},
+        {'ssid':'C','bssid':'00:11:22:33:44:57','channel':36,'signal_dbm':-60,'station_count':1},
+    ]
+    r = WirelessSpectrumEngine.compute_channel_recommendations(aps)
+    # regression: CLI expects these fields (previously missing -> None/None)
+    assert r['band_24ghz']['recommended_channel'] in (1, 6, 11)
+    assert r['band_5ghz']['recommended_channel'] in (36,40,44,48,149,153,157,161,165)
+    assert isinstance(r['band_24ghz']['congestion_score'], (int, float))
+    assert isinstance(r['band_5ghz']['congestion_score'], (int, float))
+    assert r['recommended_24ghz_channel'] == r['band_24ghz']['recommended_channel']
+    assert r['recommended_5ghz_channel'] == r['band_5ghz']['recommended_channel']
+    # with ch1 and ch6 occupied, ch11 should be best
+    assert r['band_24ghz']['recommended_channel'] == 11
+
+
+
 def test_parse_signal_value():
     pct, dbm = parse_signal_value("-45 dBm")
     assert dbm == -45.0

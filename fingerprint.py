@@ -1348,7 +1348,21 @@ def audit_network_threats(
                     "device_online": device_online,
                 })
 
-    return threats
+    # Dedupe threats (same category/title/device/ip can appear from repeated scans/rows)
+    seen = set()
+    deduped: List[Dict[str, str]] = []
+    for t in threats:
+        k = (
+            str(t.get("category") or ""),
+            str(t.get("title") or ""),
+            str(t.get("device_key") or t.get("mac") or t.get("ip") or ""),
+            str(t.get("ip") or ""),
+        )
+        if k in seen:
+            continue
+        seen.add(k)
+        deduped.append(t)
+    return deduped
 
 
 def compute_network_security_posture(

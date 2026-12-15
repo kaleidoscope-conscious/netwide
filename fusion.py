@@ -473,7 +473,8 @@ def extract_evidence_vectors(device: Dict[str, Any], aps: Optional[List[Dict[str
 
     # Vector 16: SSH HASSH Algorithm Print
     ssh = device.get("ssh_info") or {}
-    if ssh and (ssh.get("hassh") or ssh.get("banner")):
+    ssh_hassh = ssh.get("hassh") or ssh.get("hassh_server") or ssh.get("hassh_raw")
+    if ssh and (ssh_hassh or ssh.get("banner")):
         vdef = VECTOR_DEFINITIONS["ssh_hassh"]
         banner = str(ssh.get("banner") or "SSH Server Implementation")[:60]
         vectors.append(EvidenceVector(
@@ -481,7 +482,7 @@ def extract_evidence_vectors(device: Dict[str, Any], aps: Optional[List[Dict[str
             name=vdef["name"],
             claimed_identity=banner,
             normalized_brand=normalize_brand_token(banner),
-            raw_evidence=f"SSH Banner: {banner}, HASSH: {ssh.get('hassh', 'N/A')}",
+            raw_evidence=f"SSH Banner: {banner}, HASSH: {ssh_hassh or 'N/A'}",
             weight=vdef["weight"],
             confidence=0.90,
             observed_at=now,

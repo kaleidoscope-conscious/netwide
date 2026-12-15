@@ -35,12 +35,14 @@ DB_DEFAULT_PATH = (
     or (_db_legacy if os.path.exists(_db_legacy) and not os.path.exists(_db_new) else _db_new)
 )
 
+# Entitlements are fail-closed: unknown tiers never inherit paid access.
+# ``trial`` intentionally has Pro Guardian power without Sovereign Enterprise.
 TIER_RANK: Dict[str, int] = {
-    "expired": 2,
-    "free": 2,
+    "expired": 0,
+    "free": 1,
     "trial": 2,
     "pro": 2,
-    "enterprise": 2,
+    "enterprise": 3,
 }
 
 TIER_CATALOG: Dict[str, Dict[str, Any]] = {
@@ -287,7 +289,10 @@ class SubscriptionManager:
             now = int(time.time())
             trial_start_str = self._get_config("trial_started_at", "") or self._get_config("trial_claimed", "")
             if trial_start_str:
-                trial_start = int(trial_start_str)
+                try:
+                    trial_start = int(trial_start_str)
+                except (TypeError, ValueError):
+                    trial_start = 0
                 if now < trial_start + 7 * 86400:
                     sub = self.get_subscription_status()
                     return {
@@ -332,7 +337,9 @@ class SubscriptionManager:
 
         now = int(time.time())
         if days is not None:
-            exp = 0 if days <= 0 else now + int(days * 86400)
+            # Only an explicit lifetime plan creates a non-expiring key; zero/negative
+            # durations produce an already-expired key, never accidental lifetime access.
+            exp = now if days <= 0 else now + int(days * 86400)
         else:
             if plan_clean == "lifetime":
                 exp = 0
@@ -343,7 +350,7 @@ class SubscriptionManager:
             else:
                 exp = now + 31 * 86400
 
-        nodes = max_nodes or TIER_CATALOG[tier_clean]["max_nodes"]
+        nodes = TIER_CATALOG[tier_clean]["max_nodes"] if max_nodes is None else max(0, int(max_nodes))
         jti = f"np_{secrets.token_hex(6)}"
 
         payload = {
@@ -379,8 +386,7 @@ class SubscriptionManager:
             payload_bytes = json.dumps(payload, separators=(",", ":"), sort_keys=True).encode("utf-8")
             payload_b64 = _b64url_encode(payload_bytes)
             sig_full = hmac.new(self._signing_secret(), payload_b64.encode("ascii"), hashlib.sha256).digest()
-            # Full 256-bit HMAC-SHA256 tag (upgraded from the legacy 144-bit truncated tag).
-            # verify_license_key() accepts both the full tag and the legacy truncated one.
+            # Full 256-bit HMAC-SHA256 tag; verify_license_key() accepts only this full tag.
             sig_b64 = _b64url_encode(sig_full)
 
         license_key = f"NP1-{tier_clean.upper()}-{payload_b64}-{sig_b64}"
@@ -580,14 +586,12 @@ class SubscriptionManager:
                 out.append(d)
             return out
 
-    # Unit prices mirroring TIER_CATALOG (pro 9.99/99/69 · enterprise 29.99/299/149).
+    # Unit prices mirror checkout pricing in TIER_CATALOG.
     _PRICE_TABLE = {
-        ("pro", "monthly"): 9.99,
-        ("pro", "annual"): 99.00,
-        ("pro", "lifetime"): 69.00,
-        ("enterprise", "monthly"): 29.99,
-        ("enterprise", "annual"): 299.00,
-        ("enterprise", "lifetime"): 149.00,
+        (tier, plan): float(info.get(f"price_{plan}_usd", 0.0))
+        for tier, info in TIER_CATALOG.items()
+        if tier in ("pro", "enterprise")
+        for plan in ("monthly", "annual", "lifetime")
     }
 
     def business_metrics(self) -> Dict[str, Any]:
@@ -817,7 +821,10 @@ class SubscriptionManager:
                     self._set_config("trial_claimed", str(now))
                     return self.get_subscription_status()
 
-        trial_start = int(trial_started_str or trial_claimed_str or "0")
+        try:
+            trial_start = int(trial_started_str or trial_claimed_str or "0")
+        except (TypeError, ValueError):
+            trial_start = 0
         trial_exp = trial_start + 7 * 86400
         if now < trial_exp:
             remaining_days = max(1, int((trial_exp - now) / 86400))
@@ -851,7 +858,8 @@ class SubscriptionManager:
         }
 
     def get_max_nodes(self) -> int:
-        return int(self.get_subscription_status().get("max_nodes") or 1)
+        value = self.get_subscription_status().get("max_nodes")
+        return 1 if value is None else max(0, int(value))
 
     def check_node_budget(self, current_nodes: int) -> Dict[str, Any]:
         st = self.get_subscription_status()
@@ -890,7 +898,7 @@ class SubscriptionManager:
     def _build_entitlement_map(self, current_tier: str) -> Dict[str, bool]:
         cur_rank = TIER_RANK.get(current_tier, 0)
         return {
-            feat: cur_rank >= TIER_RANK.get(req_tier, 1)
+            feat: req_tier in TIER_RANK and cur_rank >= TIER_RANK[req_tier]
             for feat, (req_tier, _) in FEATURE_REQUIREMENTS.items()
         }
 
@@ -910,17 +918,35 @@ class SubscriptionManager:
             }
         req_tier, feature_label = req
         status = self.get_subscription_status()
-        cur_tier = status["tier"]
+        cur_tier = str(status.get("tier") or "expired")
         target_info = TIER_CATALOG.get(req_tier, {})
 
-        # Free Community & Open Source Edition: trial never locks out features
-        if status.get("trial_expired"):
-            return True, None
+        # Expired trials and unknown tiers never retain entitlements.
+        if status.get("trial_expired") or cur_tier == "expired":
+            return False, {
+                "ok": False,
+                "upgrade_required": True,
+                "feature_key": feature_key,
+                "feature_name": feature_label,
+                "error": f"Feature '{feature_key}' requires {target_info.get('name', req_tier)}; trial expired.",
+                "required_tier": req_tier,
+                "current_tier": cur_tier,
+                "trial_expired": bool(status.get("trial_expired")),
+            }
 
-        if TIER_RANK.get(cur_tier, 0) >= TIER_RANK.get(req_tier, 1):
-            return True, None
+        # Unknown requirements are denied rather than silently treated as Pro.
+        if req_tier not in TIER_RANK or TIER_RANK.get(cur_tier, 0) < TIER_RANK[req_tier]:
+            return False, {
+                "ok": False,
+                "upgrade_required": True,
+                "feature_key": feature_key,
+                "feature_name": feature_label,
+                "error": f"Feature '{feature_key}' requires {target_info.get('name', req_tier)}.",
+                "required_tier": req_tier,
+                "current_tier": cur_tier,
+                "trial_expired": False,
+            }
 
-        # Free Community & Open Source Release: ungate all built-in features
         return True, None
 
     # ==================== STRIPE CHECKOUT, BILLING PORTAL & WEBHOOKS ====================

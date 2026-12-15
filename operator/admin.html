@@ -7,17 +7,17 @@
     <title>Netwide · Business Control Room</title>
     <style>
       :root {
-        --bg: #070a10;
-        --surface: #0e1420;
-        --card: #131b2b;
-        --border: #1f2b3e;
-        --text: #f8fafc;
-        --muted: #94a3b8;
-        --sky: #38bdf8;
-        --emerald: #10b981;
-        --purple: #a78bfa;
-        --amber: #f59e0b;
-        --red: #ef4444;
+        --bg: #ffffff;
+        --surface: #ffffff;
+        --card: #f7f9fc;
+        --border: #dbe2ea;
+        --text: #111827;
+        --muted: #4b5b70;
+        --sky: #0369a1;
+        --emerald: #047857;
+        --purple: #6d28d9;
+        --amber: #b45309;
+        --red: #b91c1c;
         --mono: 'JetBrains Mono', 'SFMono-Regular', Consolas, monospace;
         --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       }
@@ -50,7 +50,7 @@
         padding: 8px 14px; border-radius: 10px;
       }
       .refresh-box button {
-        background: var(--sky); border: none; color: #04121d; font-weight: 700;
+        background: var(--sky); border: none; color: #111827; font-weight: 700;
         font-family: var(--mono); font-size: .75rem; padding: 5px 12px;
         border-radius: 7px; cursor: pointer;
       }
@@ -99,25 +99,29 @@
         letter-spacing: .08em; padding: 8px 10px; border-bottom: 1px solid var(--border);
       }
       td { padding: 8px 10px; border-bottom: 1px solid rgba(31,43,62,.5); font-variant-numeric: tabular-nums; }
-      tr:hover td { background: rgba(56,189,248,.05); }
+      tr:hover td { background: rgba(3,105,161,.04); }
       .tag { font-family: var(--mono); font-size: .7rem; padding: 3px 8px; border-radius: 6px; }
-      .tag.pro { background: rgba(56,189,248,.12); color: var(--sky); }
+      .tag.pro { background: rgba(3,105,161,.10); color: var(--sky); }
       .tag.ent { background: rgba(167,139,250,.14); color: var(--purple); }
       .tag.lifetime { background: rgba(16,185,129,.12); color: var(--emerald); }
       .tag.monthly, .tag.annual { background: rgba(245,158,11,.12); color: var(--amber); }
       .tag.stripe { background: rgba(16,185,129,.1); color: var(--emerald); }
       .tag.manual { background: rgba(148,163,184,.12); color: var(--muted); }
-      .tag.revoked { background: rgba(239,68,68,.14); color: var(--red); }
+      .tag.revoked { background: rgba(185,28,28,.10); color: var(--red); }
       .tag.active { background: rgba(16,185,129,.12); color: var(--emerald); }
       .empty { color: var(--muted); font-family: var(--mono); font-size: .8rem; padding: 22px; text-align: center; }
       #error-banner {
         display: none; background: rgba(239,68,68,.1); border: 1px solid rgba(239,68,68,.4);
-        color: #fca5a5; font-family: var(--mono); font-size: .78rem;
+        color: #b91c1c; font-family: var(--mono); font-size: .78rem;
         padding: 12px 16px; border-radius: 10px; margin-bottom: 18px;
       }
       footer { margin-top: 26px; color: var(--muted); font-size: .72rem; font-family: var(--mono); text-align: center; }
       a { color: var(--sky); text-decoration: none; }
-    </style>
+        /* ---- LIGHT THEME (white background, WCAG-AA text) ---- */
+    html, body { background: #ffffff; color: #111827; }
+    ::-webkit-scrollbar { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #c7d0dc; }
+</style>
 </head>
 <body>
     <header>
@@ -174,7 +178,7 @@
         <button class="btn" onclick="verifyAnchor()">⚓ Verify against anchor</button>
         <button class="btn" onclick="downloadCheckpoint()">⬇ Export checkpoint</button>
       </div>
-      <div id="ledgerOut" style="font-family:var(--mono);font-size:12.5px;line-height:1.6;color:#94a3b8">
+      <div id="ledgerOut" style="font-family:var(--mono);font-size:12.5px;line-height:1.6;color:#475569">
         Chain verification covers the whole ledger and reports a truthful head hash.
         A signed checkpoint stored off this machine is the proof the chain was not rewritten.
       </div>
@@ -190,7 +194,7 @@
       <div style="display:flex;gap:9px;flex-wrap:wrap;margin-bottom:10px">
         <button class="btn" onclick="loadNpve()">🔬 Load verification report</button>
       </div>
-      <div id="npveOut" style="font-family:var(--mono);font-size:12px;line-height:1.6;color:#94a3b8">
+      <div id="npveOut" style="font-family:var(--mono);font-size:12px;line-height:1.6;color:#475569">
         Shows, per device and protocol: specification, evidence validity, verdict, confidence and the
         evidence the verdict rests on.
       </div>
@@ -219,10 +223,10 @@
           const h = Math.max(n > 0 ? 4 : 1, (n / max) * (H - 26));
           const x = i * bw + 2, y = H - 18 - h;
           bars += '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + (bw - 4).toFixed(1)
-            + '" height="' + h.toFixed(1) + '" rx="2" fill="' + (n > 0 ? '#38bdf8' : '#1f2b3e') + '">'
+            + '" height="' + h.toFixed(1) + '" rx="2" fill="' + (n > 0 ? '#0369a1' : '#dbe2ea') + '">'
             + '<title>' + day + ': ' + n + ' mint(s)</title></rect>';
           if (i % 5 === 0 || i === days.length - 1) {
-            labels += '<text x="' + (x + bw / 2 - 8).toFixed(1) + '" y="' + (H - 4) + '" fill="#94a3b8" font-size="9">' + day.slice(5) + '</text>';
+            labels += '<text x="' + (x + bw / 2 - 8).toFixed(1) + '" y="' + (H - 4) + '" fill="#475569" font-size="9">' + day.slice(5) + '</text>';
           }
         });
         document.getElementById('timeline').innerHTML =
@@ -251,17 +255,17 @@
         out.textContent = 'Assembling verification report…';
         try {
           const r = await fetch('/api/protocol/verification', { cache: 'no-store' }).then(x => x.json());
-          if (!r.ok) { out.innerHTML = '<span style="color:#f87171">' + (r.error || 'failed') + '</span>'; return; }
+          if (!r.ok) { out.innerHTML = '<span style="color:#b91c1c">' + (r.error || 'failed') + '</span>'; return; }
           document.getElementById('npveCount').textContent = (r.counts.entries ?? 0) + ' entries';
           const badge = c => c === 'definitive' ? 'ok' : (c === 'weak' ? 'bad' : 'warn');
           out.innerHTML = (r.entries || []).map(e =>
-            '<div style="border-left:2px solid #1f2b3e;padding-left:10px;margin-bottom:9px">' +
+            '<div style="border-left:2px solid #dbe2ea;padding-left:10px;margin-bottom:9px">' +
             '<span class="chip ' + badge(e.confidence) + '">' + e.protocol.toUpperCase() + ' · ' + e.confidence + '</span> ' +
-            '<span style="color:#e2e8f0">' + (e.device || e.ip) + '</span>' +
-            '<div style="color:#cbd5e1;margin-top:3px">' + (e.verdict || '') + '</div>' +
-            '<div style="color:#64748b;margin-top:2px">' + (e.specification ? '[' + e.specification + '] ' : '') + (e.evidence || '') + '</div>' +
+            '<span style="color:#1e293b">' + (e.device || e.ip) + '</span>' +
+            '<div style="color:#374151;margin-top:3px">' + (e.verdict || '') + '</div>' +
+            '<div style="color:#4b5b70;margin-top:2px">' + (e.specification ? '[' + e.specification + '] ' : '') + (e.evidence || '') + '</div>' +
             (e.requirements_failed && e.requirements_failed.length
-              ? '<div style="color:#f87171;margin-top:2px">requirements failed: ' + e.requirements_failed.join(', ') + '</div>'
+              ? '<div style="color:#b91c1c;margin-top:2px">requirements failed: ' + e.requirements_failed.join(', ') + '</div>'
               : '') +
             '</div>').join('') || '<div class="empty">no protocol evidence captured yet</div>';
         } catch (e) { out.textContent = '✕ ' + e.message; }
@@ -276,8 +280,8 @@
         try {
           const r = await fetch('/api/ledger/verify', { cache: 'no-store' }).then(x => x.json());
           out.innerHTML = (r.valid
-            ? '<span style="color:#10b981">✓ CHAIN VALID</span>'
-            : '<span style="color:#ef4444">✕ CHAIN BROKEN at id ' + (r.broken_at_id ?? '?') + '</span>')
+            ? '<span style="color:#047857">✓ CHAIN VALID</span>'
+            : '<span style="color:#b91c1c">✕ CHAIN BROKEN at id ' + (r.broken_at_id ?? '?') + '</span>')
             + ' · ' + (r.count ?? 0).toLocaleString() + ' of ' + (r.total_count ?? 0).toLocaleString() + ' entries'
             + ' · ' + (r.complete ? 'complete' : 'PARTIAL')
             + '<br>head <code>' + (r.head_hash ?? '').slice(0, 32) + '…</code>'
@@ -293,12 +297,12 @@
           const r = await fetch('/api/ledger/checkpoint', { method: 'POST' }).then(x => x.json());
           if (r.ok) {
             lastCheckpoint = r;
-            out.innerHTML = '<span style="color:#10b981">✓ checkpoint signed (' + r.signature_algorithm + ')</span>'
+            out.innerHTML = '<span style="color:#047857">✓ checkpoint signed (' + r.signature_algorithm + ')</span>'
               + ' · ' + (r.count ?? 0).toLocaleString() + ' entries'
               + '<br>head <code>' + (r.head_hash ?? '').slice(0, 32) + '…</code>'
-              + '<br><span style="color:#94a3b8">' + (r.note ?? '') + '</span>';
+              + '<br><span style="color:#475569">' + (r.note ?? '') + '</span>';
           } else {
-            out.innerHTML = '<span style="color:#f59e0b">' + (r.error ?? 'checkpoint failed') + '</span>';
+            out.innerHTML = '<span style="color:#b45309">' + (r.error ?? 'checkpoint failed') + '</span>';
           }
         } catch (e) { out.textContent = '✕ ' + e.message; }
       }
@@ -313,8 +317,8 @@
             body: JSON.stringify({ checkpoint: lastCheckpoint })
           }).then(x => x.json());
           out.innerHTML = (r.anchored
-            ? '<span style="color:#10b981">⚓ ANCHORED</span>'
-            : '<span style="color:#f59e0b">⚠ NOT ANCHORED</span>')
+            ? '<span style="color:#047857">⚓ ANCHORED</span>'
+            : '<span style="color:#b45309">⚠ NOT ANCHORED</span>')
             + ' · signature ' + (r.signature_valid ? 'valid' : 'INVALID')
             + '<br>' + (r.detail ?? '');
         } catch (e) { out.textContent = '✕ ' + e.message; }
