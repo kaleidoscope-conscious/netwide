@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Netwide v4.9.0 — System Review & Mobile APK Guide</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 15mm;
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      color: #0f172a;
+      background: #f8fafc;
+      margin: 0;
+      padding: 24px;
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      background: #ffffff;
+      padding: 36px 44px;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+      border: 1px solid #e2e8f0;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 2px solid #0284c7;
+      padding-bottom: 16px;
+      margin-bottom: 24px;
+    }
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .header-left img {
+      width: 56px;
+      height: 56px;
+      border-radius: 10px;
+    }
+    .title-wrap h1 {
+      margin: 0;
+      font-size: 26px;
+      font-weight: 800;
+      color: #090d14;
+      letter-spacing: -0.02em;
+    }
+    .title-wrap p {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: #64748b;
+      font-weight: 500;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      background: #e0f2fe;
+      color: #0369a1;
+      border: 1px solid #bae6fd;
+    }
+    .badge-success {
+      background: #dcfce7;
+      color: #15803d;
+      border: 1px solid #bbf7d0;
+    }
+    h2 {
+      font-size: 18px;
+      font-weight: 700;
+      color: #0f172a;
+      margin-top: 28px;
+      margin-bottom: 12px;
+      border-left: 4px solid #0284c7;
+      padding-left: 10px;
+    }
+    p, li {
+      font-size: 13.5px;
+      color: #334155;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin: 16px 0;
+    }
+    .card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 16px;
+    }
+    .card h3 {
+      margin: 0 0 8px;
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .qr-section {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin: 24px 0;
+    }
+    .qr-card {
+      border: 2px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 20px;
+      text-align: center;
+      background: #ffffff;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+    }
+    .qr-card.highlight {
+      border-color: #0284c7;
+      background: #f0f9ff;
+    }
+    .qr-card img {
+      width: 170px;
+      height: 170px;
+      margin: 12px auto;
+      display: block;
+      border-radius: 6px;
+      border: 1px solid #e2e8f0;
+      background: #fff;
+    }
+    .qr-card h4 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .qr-card .sub {
+      font-size: 11.5px;
+      color: #64748b;
+      margin: 4px 0 10px;
+    }
+    .qr-card .url {
+      font-family: monospace;
+      font-size: 10px;
+      word-break: break-all;
+      background: #f1f5f9;
+      padding: 6px 8px;
+      border-radius: 4px;
+      border: 1px solid #e2e8f0;
+      color: #334155;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 14px 0;
+      font-size: 12.5px;
+    }
+    th, td {
+      padding: 8px 12px;
+      border: 1px solid #e2e8f0;
+      text-align: left;
+    }
+    th {
+      background: #f1f5f9;
+      color: #1e293b;
+      font-weight: 700;
+    }
+    .steps-box {
+      background: #f8fafc;
+      border-left: 4px solid #10b981;
+      padding: 14px 18px;
+      border-radius: 0 8px 8px 0;
+      margin: 16px 0;
+    }
+    .steps-box ol {
+      margin: 0;
+      padding-left: 20px;
+    }
+    .steps-box li {
+      margin-bottom: 6px;
+      font-size: 13px;
+    }
+    .footer {
+      margin-top: 36px;
+      padding-top: 14px;
+      border-top: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #94a3b8;
+    }
+    .page-break {
+      page-break-before: always;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div class="header-left">
+      <img src="data:image/png;base64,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" alt="Netwide Logo">
+      <div class="title-wrap">
+        <h1>Netwide System Review &amp; Field APK Guide</h1>
+        <p>Air-Gapped Network Reconnaissance &bull; Version 4.9.0 &bull; Production Release</p>
+      </div>
+    </div>
+    <div>
+      <span class="badge badge-success">169/169 Tests Passed</span>
+    </div>
+  </div>
+
+  <h2>1. Quick Mobile APK Download (Scan with Phone)</h2>
+  <p>Scan either QR code using your Android camera or QR scanner. The APK installs the standalone hardware scanning field application.</p>
+
+  <div class="qr-section">
+    <div class="qr-card highlight">
+      <span class="badge" style="background:#0284c7;color:#fff;border:none;">Recommended (Local Wi-Fi)</span>
+      <h4 style="margin-top:8px;">Local Wi-Fi Direct Download</h4>
+      <div class="sub">Ultra-fast direct download from your host daemon</div>
+      <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAZoAAAGaCAIAAAC5ZBI0AAAIlklEQVR4nO3dsY4cuRVA0Z2FIgeb+f8/0JkDp+10A4MQTFGPvHNOKnRXdffogsFj8evz+fwB8L4/p28A4NeQMyBCzoAIOQMi5AyIkDMgQs6ACDkDIuQMiJAzIELOgAg5AyLkDIiQMyBCzoAIOQMi5AyIkDMgQs6ACDkDIuQMiJAzIELOgAg5AyLkDIiQMyBCzoAIOQMi5AyIkDMgQs6ACDkDIuQMiJAzIELOgAg5AyLkDIiQMyBCzoCIH1MX/sdf/5y69CH/+fe/Fv+6/rw7r137bu+8fu05U7/vnaZ+BaszIELOgAg5AyLkDIiQMyBCzoAIOQMi5AyIkDMgYmxXwNrUVPHauUn3c6+deuc7r7tjajfCnd/VnTsZrM6ACDkDIuQMiJAzIELOgAg5AyLkDIiQMyBCzoCIS3cFrJ2bSD43gT21o2BtatL93HWnvuc7v8kdd+5GWLM6AyLkDIiQMyBCzoAIOQMi5AyIkDMgQs6ACDkDIp7cFfCiqUn3tRfn4M/d89Qn4lexOgMi5AyIkDMgQs6ACDkDIuQMiJAzIELOgAg5AyLsCrjCubn/neveOQd/7p5f3CPB31mdARFyBkTIGRAhZ0CEnAERcgZEyBkQIWdAhJwBEU/uCnhxxnpnavzOswJ23HnOwIuT/Xfe1RSrMyBCzoAIOQMi5AyIkDMgQs6ACDkDIuQMiJAzIOLSXQFTz85/0bkdBed2Mtz52jv5v/DzrM6ACDkDIuQMiJAzIELOgAg5AyLkDIiQMyBCzoCIr8/nM30PbE1+T03Y75i67jkv7jfosToDIuQMiJAzIELOgAg5AyLkDIiQMyBCzoAIOQMixs4KePF58Odm98+9dsfOdV/cUbDzzuf+Ju985zvPZLA6AyLkDIiQMyBCzoAIOQMi5AyIkDMgQs6ACDkDIi49K6A3r7zjzmfn9+bRp3YUTLlzr8IOqzMgQs6ACDkDIuQMiJAzIELOgAg5AyLkDIiQMyBi7KyAKVPz6OemqKcmsHc+0Yufd+qMgh075xus3bm7xuoMiJAzIELOgAg5AyLkDIiQMyBCzoAIOQMi5AyIGDsrYOrp6VMT2C96cY/Eubtae/GMgju/jR1WZ0CEnAERcgZEyBkQIWdAhJwBEXIGRMgZECFnQMSlZwWcm1eempNee3GvwotnFJz7Ns7tc9hx7rrOCgA4SM6ACDkDIuQMiJAzIELOgAg5AyLkDIiQMyDi0l0Ba1PPoT/3PPjeOQNrU7/Czjt/t99o7c5dEFZnQIScARFyBkTIGRAhZ0CEnAERcgZEyBkQIWdAxNfn85m+h//hu01gn9tvcO6d1+687tTJCVOfaOoMCrsCALbIGRAhZ0CEnAERcgZEyBkQIWdAhJwBEXIGRFx6VsCdM+U7ds4K+G6z3Wvnzhl4cc/Ajp1f/86/DaszIELOgAg5AyLkDIiQMyBCzoAIOQMi5AyIkDMgInhWwJ0T2Oee+H7nLPudOxm+29/Vjhd3jFidARFyBkTIGRAhZ0CEnAERcgZEyBkQIWdAhJwBEZfuCphy56T72p13tfbdJux3TP0Ka3fuGbA6AyLkDIiQMyBCzoAIOQMi5AyIkDMgQs6ACDkDIsZ2BXy3p7afm6Ke2lFw5/kGay/e1Y7eJ1qzOgMi5AyIkDMgQs6ACDkDIuQMiJAzIELOgAg5AyIuPSvgxUn3nXfe4a5+/rrf7fSDtXP3bFcAwBY5AyLkDIiQMyBCzoAIOQMi5AyIkDMgQs6AiEt3BeyYmil/8YnvL86yv+jF+fs772rN6gyIkDMgQs6ACDkDIuQMiJAzIELOgAg5AyLkDIj4MX0D/4+pafWpCewXJ7/v3Mkw9U3eOWG/813duWPE6gyIkDMgQs6ACDkDIuQMiJAzIELOgAg5AyLkDIgY2xVw5zz6nfsNzk26Tz3TfWrifGqvwtqdf3UvsjoDIuQMiJAzIELOgAg5AyLkDIiQMyBCzoAIOQMivj6fz/Q9/GJ3Ppd97dxT21984vs5576NOyfsp05OmGJ1BkTIGRAhZ0CEnAERcgZEyBkQIWdAhJwBEXIGRIztCph6avudT4s/Z2ou/M59Di8+0X/K1Pe8w+oMiJAzIELOgAg5AyLkDIiQMyBCzoAIOQMi5AyI+DF14am54RdPA5hybg5+551f/Cbv3H2x8853sjoDIuQMiJAzIELOgAg5AyLkDIiQMyBCzoAIOQMixnYFvDhzvHbnBPbOXd35tPipvQrnzqC4c7J/6syNHVZnQIScARFyBkTIGRAhZ0CEnAERcgZEyBkQIWdAxNiugLU7n/h+bsZ657p3zu6vTc3B3/l3de6u7vy851idARFyBkTIGRAhZ0CEnAERcgZEyBkQIWdAhJwBEZfuCli788n650zN/d/5PPidb6N3vsHOdV/cT7JmdQZEyBkQIWdAhJwBEXIGRMgZECFnQIScARFyBkQ8uSugZ2cCe2q2+865cLsgfs9r72R1BkTIGRAhZ0CEnAERcgZEyBkQIWdAhJwBEXIGRNgV8JvsTJxP7RlYu/OuzrnzxIZz+zp2foWpHQVWZ0CEnAERcgZEyBkQIWdAhJwBEXIGRMgZECFnQMSTuwJefIr51D2/ONu9du6u1t/Vi3P/O+789deszoAIOQMi5AyIkDMgQs6ACDkDIuQMiJAzIELOgIivz+czcuE7nwe/49yz5M9N9p/7Fe7cBXFudn9t6rprvZ0MVmdAhJwBEXIGRMgZECFnQIScARFyBkTIGRAhZ0DE2K4AgF/L6gyIkDMgQs6ACDkDIuQMiJAzIELOgAg5AyLkDIiQMyBCzoAIOQMi5AyIkDMgQs6ACDkDIuQMiJAzIELOgAg5AyLkDIiQMyBCzoAIOQMi5AyIkDMgQs6ACDkDIuQMiJAzIELOgAg5AyLkDIiQMyBCzoAIOQMi5AyIkDMgQs6AiP8C+qn/wdJuYswAAAAASUVORK5CYII=" alt="Local QR">
+      <div class="url">http://172.20.20.20:8765/download/Netwide-Mobile.apk</div>
+    </div>
+
+    <div class="qr-card">
+      <span class="badge">Global HTTPS</span>
+      <h4 style="margin-top:8px;">GitHub Official Release</h4>
+      <div class="sub">Accessible from any network or cellular LTE/5G</div>
+      <img src="data:image/png;base64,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" alt="GitHub QR">
+      <div class="url">https://github.com/kaleidoscope-conscious/netwide/releases/download/v4.9.0/Netwide-Mobile-v4.9.0.apk</div>
+    </div>
+  </div>
+
+  <div class="steps-box">
+    <strong style="color:#0f172a;font-size:13.5px;">Android Installation Steps (Sideloading):</strong>
+    <ol>
+      <li><strong>Scan &amp; Download:</strong> Point your camera at the QR code and tap download (size: ~68.6 KB).</li>
+      <li><strong>Allow Unknown Sources:</strong> If Chrome or your browser displays <em>&ldquo;File might be harmful&rdquo;</em>, tap <strong>Download anyway</strong>. If prompted with <em>&ldquo;Not allowed to install unknown apps&rdquo;</em>, tap <strong>Settings &rarr; Toggle &lsquo;Allow from this source&rsquo;</strong>.</li>
+      <li><strong>Install:</strong> Tap <strong>Install</strong> &rarr; <strong>Open</strong>.</li>
+      <li><strong>Permissions:</strong> Grant <em>Location / Nearby Wi-Fi Devices</em> (required by Android 13-15 for low-level 802.11 BSSID hardware scanning) and <em>Camera</em> (for strobe / optical alert).</li>
+    </ol>
+  </div>
+
+  <h2>2. Architectural System Review</h2>
+  <p>Netwide is architected as a decentralized, air-gapped network intelligence suite composed of five synchronized core layers:</p>
+
+  <div class="grid-2">
+    <div class="card">
+      <h3>1. Packet Sniffer &amp; Passive Census</h3>
+      <p>Continuous capture via <code>tshark</code> on the active interface (<code>wlo1</code>). Ingests ARP, DHCP, mDNS, SSDP, LLMNR, NBNS, IGMP, DNS queries, and TLS Client Hellos with zero intrusive packets.</p>
+    </div>
+    <div class="card">
+      <h3>2. Device Fingerprinting Engine</h3>
+      <p>Multi-dimensional classification: IEEE OUI matching against 47,035+ vendors, 10-stage universal hidden BSSID de-cloaker, JA3/JA4 TLS hashing, and DHCP option sequence fingerprinting.</p>
+    </div>
+    <div class="card">
+      <h3>3. Threat Auditing &amp; Hypotheses</h3>
+      <p>Rule-based threat engine prioritizing risks: unauthorized gateways, randomized MAC rotation, rogue APs, suspicious port configurations, and plaintext authentication protocols.</p>
+    </div>
+    <div class="card">
+      <h3>4. Multi-Interface Frontend</h3>
+      <p>Native PyQt6 desktop application, PWA web client, and the standalone Android 15 field app communicating via REST and real-time WebSockets over port <code>8765</code>.</p>
+    </div>
+  </div>
+
+  <h2>3. Android 15 Native Field App Specification</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Attribute</th>
+        <th>Specification Details</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Package Name</strong></td>
+        <td><code>com.netwide.mobile</code></td>
+      </tr>
+      <tr>
+        <td><strong>Binary Size</strong></td>
+        <td>68.6 KB (Ultra-lean, zero third-party bloat)</td>
+      </tr>
+      <tr>
+        <td><strong>Target SDK</strong></td>
+        <td>Android 15 (API 35), Min SDK: Android 8.0 (API 26)</td>
+      </tr>
+      <tr>
+        <td><strong>Signatures</strong></td>
+        <td>Dual-signed (APK Signature Scheme v2 + v3), Verified by <code>apksigner</code></td>
+      </tr>
+      <tr>
+        <td><strong>SHA-256 Checksum</strong></td>
+        <td><code>87e88cdadb9d007fe26240f0b2e2a074870703f41630e455ae06476ba8a8066f</code></td>
+      </tr>
+      <tr>
+        <td><strong>Hardware Sensors</strong></td>
+        <td>3-axis Magnetometer (&mu;T), Accelerometer (Azimuth/Heading), Camera Torch Strobe</td>
+      </tr>
+      <tr>
+        <td><strong>Standalone Features</strong></td>
+        <td>On-phone direct 802.11 BSSID scans, /24 subnet sweeping, SSDP discovery, RF Geiger counter with haptic pulses</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>4. Production Deployment &amp; System Health</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Service Component</th>
+        <th>Runtime Status</th>
+        <th>Port / Bind</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>FastAPI Daemon</td>
+        <td>Active (PID 4013)</td>
+        <td><code>0.0.0.0:8765</code> (Local IP: <code>172.20.20.20</code>)</td>
+      </tr>
+      <tr>
+        <td>tshark Passive Sniffer</td>
+        <td>Active (PID 4262)</td>
+        <td>Interface <code>wlo1</code> (Filter: ARP, DHCP, mDNS, SSDP, TLS)</td>
+      </tr>
+      <tr>
+        <td>SQLite WAL Database</td>
+        <td>Online</td>
+        <td><code>netwide_intel.db</code> (111.4 MB)</td>
+      </tr>
+      <tr>
+        <td>Test Suite Health</td>
+        <td>100% Passing</td>
+        <td>169 tests passed, 0 failures (<code>pytest tests/</code>)</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="footer">
+    <div>Generated by Antigravity AI &bull; Netwide Autonomous Security Suite</div>
+    <div>Local Path: <code>/home/jg/Desktop/Netwide_System_Review_and_APK_Guide.pdf</code></div>
+  </div>
+</div>
+</body>
+</html>
