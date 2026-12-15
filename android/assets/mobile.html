@@ -858,7 +858,11 @@
         <button class="btn" onclick="sporeRefresh()">Spore status</button>
       </div>
 
-      <textarea id="offActionInput" class="m-input" rows="3" style="width:100%;margin-bottom:8px;font-family:var(--mono);">{"action":"port-scan","ports":[22,80,443],"max_ports":1024,"requests_per_second":5}</textarea>
+      <label style="display:block;margin-top:4px;font-size:11px;color:var(--text-dim);">Action</label>
+      <select id="offActionSelect" class="m-input" style="margin-bottom:6px;">
+        <option value="port-scan">port-scan</option><option value="service-scan">service-scan</option><option value="traceroute">traceroute</option><option value="port-knock">port-knock</option><option value="http-probe">http-probe</option><option value="dns-audit">dns-audit</option><option value="ssh-audit">ssh-audit</option><option value="smb-audit">smb-audit</option><option value="ntp-audit">ntp-audit</option><option value="domain-intel">domain-intel</option><option value="firmware-audit">firmware-audit</option><option value="camera-sweep">camera-sweep</option><option value="area-scan">area-scan</option><option value="wake-on-lan">wake-on-lan</option><option value="quarantine">quarantine</option>
+      </select>
+      <textarea id="offActionInput" class="m-input" rows="3" style="width:100%;margin-bottom:8px;font-family:var(--mono);">{"ports":[22,80,443],"max_ports":1024,"requests_per_second":5}</textarea>
       <textarea id="offCampaignInput" class="m-input" rows="5" style="width:100%;margin-bottom:8px;font-family:var(--mono);">{"name":"authorized review","steps":[{"id":"discover","action":"port-scan","targets":["192.168.12.10"],"ports":[22,80,443]},{"id":"ssh","action":"ssh-audit","targets":["192.168.12.10"],"depends_on":["discover"],"confirm":true}],"max_total_targets":32,"max_total_ports":4096,"max_total_requests":10000}</textarea>
 
       <div style="margin:10px 0;padding:10px;border:1px solid var(--border);border-radius:9px;">
@@ -889,7 +893,7 @@
         <button class="btn" onclick="offensiveDiff()">Diff baseline vs hardened</button>
       </div>
 
-      <pre id="offensiveOutput" style="max-height:300px;overflow:auto;white-space:pre-wrap;background:#0a1019;border:1px solid var(--border);border-radius:9px;padding:10px;font-size:11px;font-family:var(--mono);margin-top:8px;">Ready. Load real action vocabulary or compile a safe plan.</pre>
+      <pre id="offensiveOutput" style="max-height:300px;overflow:auto;white-space:pre-wrap;background:#f7f9fc;border:1px solid var(--border);color:#111827;border-radius:9px;padding:10px;font-size:11px;font-family:var(--mono);margin-top:8px;">Ready. Load real action vocabulary or compile a safe plan.</pre>
     </div>
 
     <div class="m-card">
@@ -923,14 +927,14 @@
       <select id="sporeNativeRoute" class="m-input" style="margin-bottom:6px;"><option>/api/spore/tier-vi/check-bbt</option><option>/api/spore/tier-vi/aagc-step</option><option>/api/spore/tier-vi/stft</option><option>/api/spore/tier-vi/latent-project</option><option>/api/spore/tier-vi/qpop</option><option>/api/spore/tier-vi/harmonic-sdf</option><option>/api/spore/tier-vi/gyroid-sdf</option><option>/api/spore/tier-vi/marching-cubes</option></select>
       <textarea id="sporeNativeBody" class="m-input" rows="3" style="width:100%;margin:6px 0;font-family:var(--mono);">{}</textarea>
       <button class="btn" onclick="sporeCallNative()">Call real native Spore API</button>
-      <pre id="sporeOutput" style="max-height:300px;overflow:auto;white-space:pre-wrap;background:#0a1019;border:1px solid var(--border);border-radius:9px;padding:10px;font-size:11px;font-family:var(--mono);margin-top:10px;">Spore native engine ready.</pre>
+      <pre id="sporeOutput" style="max-height:300px;overflow:auto;white-space:pre-wrap;background:#f7f9fc;border:1px solid var(--border);color:#111827;border-radius:9px;padding:10px;font-size:11px;font-family:var(--mono);margin-top:10px;">Spore native engine ready.</pre>
     </div>
 
     <div class="m-card">
       <div class="card-title" style="margin-bottom:7px;">Capability &amp; endpoint discovery</div>
       <div style="font-size:11px;color:var(--text-dim);margin-bottom:7px;">Reads <span style="font-family:var(--mono);">/api/capabilities</span> and <span style="font-family:var(--mono);">/api/endpoints</span> on your connected Netwide node (API_BASE-prefixed).</div>
       <button class="btn btn-primary" onclick="refreshCapabilities()">Refresh capabilities + endpoint inventory</button>
-      <pre id="opsCapabilities" style="max-height:320px;overflow:auto;white-space:pre-wrap;background:#0a1019;border:1px solid var(--border);border-radius:9px;padding:10px;font-size:11px;font-family:var(--mono);margin-top:10px;">Not loaded. Connect a Netwide node, then refresh.</pre>
+      <pre id="opsCapabilities" style="max-height:320px;overflow:auto;white-space:pre-wrap;background:#f7f9fc;border:1px solid var(--border);color:#111827;border-radius:9px;padding:10px;font-size:11px;font-family:var(--mono);margin-top:10px;">Not loaded. Connect a Netwide node, then refresh.</pre>
     </div>
   </section>
 
@@ -3145,7 +3149,8 @@
     try {
       if (!offensiveAuthorized()) { offensiveOutput({ok: false, error: 'authorization=true is required; tick explicit authorization.'}); return; }
       const extra = parseJsonInput('offActionInput', {});
-      const body = {...extra, targets: extra.targets || offensiveTargets(), authorized_scope: extra.authorized_scope || offensiveScope(), authorization: true, confirm: offensiveConfirm() || extra.confirm === true, dry_run: offensiveDryRun()};
+      const selectedAction = document.getElementById('offActionSelect')?.value || extra.action || 'port-scan';
+      const body = {action:selectedAction, ...extra, action:selectedAction||extra.action, targets: extra.targets || offensiveTargets(), authorized_scope: extra.authorized_scope || offensiveScope(), authorization: true, confirm: offensiveConfirm() || extra.confirm === true, dry_run: offensiveDryRun()};
       offensiveOutput(await jsonPost('/api/offensive/plan', body));
     } catch (e) { offensiveOutput({ok: false, error: String(e)}); }
   }

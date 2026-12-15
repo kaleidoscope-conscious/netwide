@@ -385,25 +385,30 @@
       const email = document.getElementById('buyerEmail').value.trim() || 'subscriber@netwide.io';
       showBanner(`⟳ Creating Stripe Checkout Session for <strong>${tier.toUpperCase()} (${cycle.toUpperCase()})</strong>…`, '#0369a1');
       showPricingToast(`⟳ Connecting to Stripe Checkout (${tier.toUpperCase()})…`, '#0369a1');
-      const res = await fetch('/api/subscription/checkout', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({tier, plan: cycle, email, origin_url: location.origin})
-      }).then(r => r.json());
-      if (res.ok && res.checkout_url) {
-        location.href = res.checkout_url;
-      } else {
-        showBanner(
-          `<div>⚠ <strong>Local Node Mode:</strong> ${res.error || 'Stripe live API key not configured on this self-hosted node yet.'}</div>` +
-          `<div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;">` +
-          `<button class="btn btn-emerald" onclick="buyLicense('${tier}', '${cycle}')">💳 Buy ${tier.toUpperCase()} (${cycle.toUpperCase()}) with Stripe</button>` +
-          `<button class="btn btn-primary" onclick="claimTrial()">🎁 Claim 7-Day Pro Trial Key</button>` +
-          `</div>`,
-          '#fbbf24'
-        );
-        showPricingToast('Opening secure Stripe checkout…', '#b45309');
-        document.getElementById('heroStatusBanner').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      try {
+        const res = await fetch('/api/subscription/checkout', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({tier, plan: cycle, email, origin_url: location.origin})
+        }).then(r => r.json());
+        if (res.ok && res.checkout_url) {
+          location.href = res.checkout_url;
+          return;
+        }
+      } catch (_) {}
+      // Fallback: hosted Stripe Payment Link (works without local Stripe API key).
+      const link = NETWIDE_PAYMENT_LINKS[`${tier}_${cycle}`];
+      if (link) {
+        showPricingToast('Opening secure Stripe checkout…', '#0369a1');
+        location.href = link;
+        return;
       }
+      showBanner(
+        `<div>⚠ <strong>Checkout unavailable.</strong> No live Stripe session or payment link is configured for ${tier.toUpperCase()} (${cycle.toUpperCase()}).</div>` +
+        `<div style="margin-top:10px;"><button class="btn btn-primary" onclick="claimTrial()">🎁 Claim 7-Day Pro Trial Key</button></div>`,
+        '#fbbf24'
+      );
+      document.getElementById('heroStatusBanner').scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
     async function claimTrial() {

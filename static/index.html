@@ -988,9 +988,13 @@
         </div>
 
         <div class="panel">
-          <div class="panel-header">WAN Egress &amp; Cellular Sector Coverage Map</div>
+          <div class="panel-header">
+            <span>WAN Egress / Location Map (Esri World Imagery)</span>
+            <button class="btn btn-sm" onclick="initOrUpdateMap(true)">Refresh map</button>
+          </div>
           <div class="panel-body">
             <div id="wanMap"></div>
+            <div style="margin-top:8px;font-size:11px;color:var(--text-muted);">Map uses real WAN coordinates reported by the local node (ip-api WAN lookup). Accuracy depends on ISP geolocation.</div>
           </div>
         </div>
       </div>
@@ -1212,7 +1216,28 @@
             <button class="btn btn-primary btn-sm" onclick="offensiveCampaign()">Compile campaign</button>
             <button class="btn btn-sm" onclick="sporeRefresh()">Spore status</button>
           </div>
-          <textarea id="offActionInput" class="input-field mono" rows="3" style="width:100%;margin-bottom:8px;">{"action":"port-scan","ports":[22,80,443],"max_ports":1024,"requests_per_second":5}</textarea>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;align-items:center;">
+            <label style="font-size:12px;color:var(--text-secondary);">Action</label>
+            <select id="offActionSelect" class="input-field" style="max-width:260px;">
+              <option value="port-scan">port-scan</option>
+              <option value="service-scan">service-scan</option>
+              <option value="traceroute">traceroute</option>
+              <option value="port-knock">port-knock</option>
+              <option value="http-probe">http-probe</option>
+              <option value="dns-audit">dns-audit</option>
+              <option value="ssh-audit">ssh-audit</option>
+              <option value="smb-audit">smb-audit</option>
+              <option value="ntp-audit">ntp-audit</option>
+              <option value="domain-intel">domain-intel</option>
+              <option value="firmware-audit">firmware-audit</option>
+              <option value="camera-sweep">camera-sweep</option>
+              <option value="area-scan">area-scan</option>
+              <option value="wake-on-lan">wake-on-lan</option>
+              <option value="quarantine">quarantine</option>
+            </select>
+            <span style="font-size:11px;color:var(--text-muted);">Plan uses this action (JSON below can override).</span>
+          </div>
+          <textarea id="offActionInput" class="input-field mono" rows="3" style="width:100%;margin-bottom:8px;">{"ports":[22,80,443],"max_ports":1024,"requests_per_second":5}</textarea>
           <textarea id="offCampaignInput" class="input-field mono" rows="5" style="width:100%;margin-bottom:8px;display:none;">{"name":"authorized review","steps":[{"id":"discover","action":"port-scan","targets":["192.168.12.10"],"ports":[22,80,443]},{"id":"ssh","action":"ssh-audit","targets":["192.168.12.10"],"depends_on":["discover"],"confirm":true}],"max_total_targets":32,"max_total_ports":4096,"max_total_requests":10000}</textarea>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
             <button class="btn btn-sm" onclick="document.getElementById('offCampaignInput').style.display='block'">Show campaign JSON</button>
@@ -1316,7 +1341,7 @@
           </div>
         </div>
         <div class="panel">
-          <div class="panel-header"><div class="panel-title">Module Status</div><div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn btn-sm" onclick="loadWaveLensStatus()">Wave Lens</button><button class="btn btn-sm" onclick="loadSupStatus()">Systems-Update-Protocol</button><button class="btn btn-sm" onclick="loadSumStatus()">SUM Organism</button></div></div>
+          <div class="panel-header"><div class="panel-title">Module Status</div><div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn btn-sm" onclick="loadWaveLensStatus()">Wave Lens</button><button class="btn btn-sm" onclick="loadSupStatus()">Systems-Update-Protocol</button><button class="btn btn-sm" onclick="loadSumStatus()">SUM Organism</button><button class="btn btn-sm btn-primary" onclick="runSumOrganism()">Run SUM Organism</button></div></div>
           <div class="panel-body"><pre id="integrationDetail" style="white-space:pre-wrap;font-size:11px;color:var(--text-secondary);margin:0;">Select a module.</pre></div>
         </div>
       </div>
@@ -1446,7 +1471,13 @@
       if (kpiCard) kpiCard.classList.add('active-kpi');
 
       if (id === 'topology') resizeTopology();
-      if (id === 'uplink') initOrUpdateMap();
+      if (id === 'uplink') {
+        initOrUpdateMap();
+        setTimeout(() => { try { if (leafletMap) leafletMap.invalidateSize(); } catch(e) {} }, 120);
+      }
+      if (id === 'topology') {
+        setTimeout(() => { renderTopology(); }, 60);
+      }
       if (id === 'spectrum') {
         populateDesktopGeigerSelect();
         pollDesktopGeiger();
@@ -1904,51 +1935,58 @@
       /* 7. 24-Hour Presence & Availability Heatmap Timeline */
       const pres24 = d.presence_24h || [];
       const uptimePct = d.uptime_24h_pct ?? (d.is_online ? 100.0 : 0.0);
-      const presenceHtml = pres24.length > 0 ? `
+      const onlineHours = pres24.filter(b => b.status === 'ONLINE').length;
+      const presenceHtml = `
         <div class="inspector-section">
           <div class="section-title">
-            <span>24-Hour Presence &amp; Availability Heatmap</span>
-            <span class="tag ${uptimePct >= 80 ? 'tag-online' : (uptimePct >= 25 ? 'tag-standby' : 'tag-neutral')}">${uptimePct}% 24h Presence</span>
+            <span>24-Hour Presence (real scan history)</span>
+            <span class="tag ${uptimePct >= 80 ? 'tag-online' : (uptimePct >= 25 ? 'tag-standby' : 'tag-neutral')}">${uptimePct}% seen • ${onlineHours}/24h</span>
           </div>
+          ${pres24.length > 0 ? `
           <div style="display:grid;grid-template-columns:repeat(24,1fr);gap:3px;margin-top:6px;">
             ${pres24.map(b => {
-              const bg = b.status === 'ONLINE' ? '#047857' : '#1e2636';
+              const bg = b.status === 'ONLINE' ? '#047857' : '#e5e7eb';
               const tip = `${b.hour} — ${b.status}${b.samples ? ' (' + b.samples + ' scans, avg ' + (b.avg_rtt_ms ?? '?') + ' ms)' : ''}`;
-              return `<div title="${tip}" style="height:22px;background:${bg};border-radius:3px;border:1px solid rgba(255,255,255,0.06);"></div>`;
+              return `<div title="${tip}" style="height:22px;background:${bg};border-radius:3px;border:1px solid rgba(15,23,42,0.08);"></div>`;
             }).join('')}
           </div>
           <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-muted);margin-top:4px;" class="mono">
             <span>${pres24[0]?.hour || '-24h'}</span>
             <span>${pres24[12]?.hour || '-12h'}</span>
             <span>Now (${pres24[pres24.length - 1]?.hour || 'Live'})</span>
-          </div>
+          </div>` : `<div style="font-size:11px;color:var(--text-muted);margin-top:6px;">No 24h presence samples yet for this device. Samples appear as Netwide scans run.</div>`}
         </div>
-      ` : '';
+      `;
 
       /* 8. Real-Time Per-Host Wire DPI, Rolling Bandwidth & SNI Domain Matrix */
       const wt = d.wire_traffic || {};
       const domTl = wt.domain_timeline || [];
+      const hasWire = (wt.packets || 0) > 0 || domTl.length > 0 || (wt.protocols || []).length > 0;
       const wireDpiHtml = `
         <div class="inspector-section">
           <div class="section-title">
-            <span>Live Wire DPI, Rolling Bandwidth &amp; SNI Domain Matrix</span>
-            <span class="tag tag-blue">${wt.rate_kbps ?? 0} KB/s (Peak ${wt.peak_kbps ?? 0} KB/s &bull; ${wt.pps ?? 0} pkt/s)</span>
+            <span>Live Traffic / Wire DPI (observed)</span>
+            <span class="tag tag-blue">${wt.rate_kbps ?? 0} KB/s • peak ${wt.peak_kbps ?? 0} KB/s • ${wt.pps ?? 0} pkt/s</span>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:8px;">
+            <div style="background:var(--bg-canvas);border:1px solid var(--border);border-radius:6px;padding:8px;"><div style="font-size:10px;color:var(--text-muted);text-transform:uppercase;">Frames</div><div class="mono" style="font-size:14px;font-weight:700;">${wt.packets ?? 0}</div></div>
+            <div style="background:var(--bg-canvas);border:1px solid var(--border);border-radius:6px;padding:8px;"><div style="font-size:10px;color:var(--text-muted);text-transform:uppercase;">Bytes</div><div class="mono" style="font-size:14px;font-weight:700;">${(wt.bytes ?? 0).toLocaleString()}</div></div>
+            <div style="background:var(--bg-canvas);border:1px solid var(--border);border-radius:6px;padding:8px;"><div style="font-size:10px;color:var(--text-muted);text-transform:uppercase;">Protocols</div><div class="mono" style="font-size:12px;font-weight:600;">${(wt.protocols || []).join(', ') || '—'}</div></div>
           </div>
           <div style="font-size:11.5px;color:var(--text-secondary);margin-bottom:6px;" class="mono">
-            Frames: <strong>${wt.packets ?? 0}</strong> (${(wt.bytes ?? 0).toLocaleString()} B) &bull;
-            Protocols: <strong>${(wt.protocols || []).join(', ') || 'Idle'}</strong>
-            ${wt.tcp_syn_signature ? ` &bull; TCP Stack: <strong>${wt.tcp_syn_signature}</strong>` : ''}
+            ${wt.tcp_syn_signature ? `TCP stack fingerprint: <strong>${wt.tcp_syn_signature}</strong>` : 'TCP stack fingerprint: <span style="color:var(--text-muted);">not observed</span>'}
           </div>
+          <div style="font-size:11px;color:var(--text-muted);margin-bottom:6px;">Recent DNS/TLS SNI/domain observations (only what was seen on the wire):</div>
           ${domTl.length > 0 ? `
-            <div style="max-height:110px;overflow-y:auto;border:1px solid var(--border);border-radius:4px;padding:6px;background:var(--bg-canvas);" class="mono">
-              ${domTl.map(item => `
-                <div style="display:flex;justify-content:space-between;font-size:11px;padding:2px 0;border-bottom:1px solid rgba(255,255,255,0.04);">
-                  <span style="color:#1e293b;">${item.domain}</span>
-                  <span style="color:var(--text-muted);">${item.proto} &bull; ${item.time}</span>
+            <div style="max-height:140px;overflow-y:auto;border:1px solid var(--border);border-radius:4px;padding:6px;background:var(--bg-canvas);" class="mono">
+              ${domTl.slice(0,40).map(item => `
+                <div style="display:flex;justify-content:space-between;gap:8px;font-size:11px;padding:2px 0;border-bottom:1px solid rgba(15,23,42,0.06);">
+                  <span style="color:#1e293b;word-break:break-all;">${item.domain}</span>
+                  <span style="color:var(--text-muted);white-space:nowrap;">${item.proto} • ${item.time}</span>
                 </div>
               `).join('')}
             </div>
-          ` : `<div style="font-size:11px;color:var(--text-muted);">Listening on wire for DNS / TLS SNI / DHCP / JA3 frames from ${d.ip}…</div>`}
+          ` : `<div style="font-size:11px;color:var(--text-muted);background:var(--bg-canvas);border:1px solid var(--border);border-radius:6px;padding:10px;">${hasWire ? 'Traffic seen, but no DNS/SNI domain records captured for this host yet.' : 'No live wire traffic captured for this host yet. Start/allow packet capture (tshark) and generate traffic to populate.'}</div>`}
         </div>
       `;
 
@@ -1984,32 +2022,54 @@
             <button class="btn btn-sm" onclick="document.getElementById('inspSecDiag').querySelector('details')?.toggleAttribute('open')">Advanced ▾</button>
           </div>
           <details open>
-            <summary class="section-title" style="cursor:pointer;">⚡ Controls &amp; checks (most-used)</summary>
-          <div class="control-grid">
-            <button class="btn btn-sm btn-primary" onclick="runPingBurst('${d.ip}')">5x Latency &amp; Jitter Burst</button>
-            <button class="btn btn-sm" onclick="runDeepNmap('${d.ip}')">Nmap Service Audit (-sV)</button>
-            <button class="btn btn-sm" onclick="runPortRangeScan('${d.ip}', 1, 10000)">Scan TCP 1–10000</button>
-            <button class="btn btn-sm btn-primary" onclick="runPortRangeScan('${d.ip}', 1, 65535)">Full 65,535-Port + X.509 Sweep</button>
-            <button class="btn btn-sm" onclick="runTraceroute('${d.ip}')">MTR Path Trace</button>
-            <button class="btn btn-sm" onclick="sendWoL('${d.mac}', '${d.ip}')">Send Wake-on-LAN (UDP :9)</button>
-            <button class="btn btn-sm" onclick="runSshAudit('${d.ip}', 22)">SSHv2 HASSH Audit (:22)</button>
-            <button class="btn btn-sm" onclick="runSmbAudit('${d.ip}', 445)">SMB2/3 Signing Audit (:445)</button>
-            <button class="btn btn-sm" onclick="runDnsAudit('${d.ip}')">DNS &amp; DNSSEC Audit (:53)</button>
-            <button class="btn btn-sm" onclick="runNtpAudit('${d.ip}')">NTP Stratum Audit (:123)</button>
-            ${d.is_gateway ? `<button class="btn btn-sm btn-primary" onclick="runUpnpNatAudit('${d.ip}')">UPnP NAT Port-Forwards</button>` : ''}
-            ${!d.is_local && !d.is_gateway ? (
-              isQuarantined
-                ? `<button class="btn btn-sm btn-primary" onclick="toggleQuarantine('${d.ip}', '${d.mac}', 'release')">Release Host Quarantine</button>`
-                : `<button class="btn btn-sm btn-danger" onclick="toggleQuarantine('${d.ip}', '${d.mac}', 'engage')">Guardian Shield: Quarantine Host</button>`
-            ) : ''}
-            ${smartProto ? `
-              <button class="btn btn-sm btn-primary" onclick="controlSmartHome('${d.ip}', '${smartProto}', 'on')">Smart Relay ON</button>
-              <button class="btn btn-sm btn-danger" onclick="controlSmartHome('${d.ip}', '${smartProto}', 'off')">Smart Relay OFF</button>
-            ` : ''}
-          </div>
-          <div id="consoleWrap" style="display:none;">
-            <pre class="terminal-output" id="consolePre"></pre>
-          </div>
+            <summary class="section-title" style="cursor:pointer;">⚡ Actions (real checks)</summary>
+            <div style="font-size:11px;color:var(--text-muted);margin:0 0 8px 0;">Runs real local probes/actions against the selected device. Results appear in the console below.</div>
+            <div style="display:grid;gap:8px;">
+              <div>
+                <div style="font-size:10px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px;">Reachability / Path</div>
+                <div class="control-grid">
+                  <button class="btn btn-sm btn-primary" onclick="runPingBurst('${d.ip}')">Ping burst (5x)</button>
+                  <button class="btn btn-sm" onclick="runTraceroute('${d.ip}')">Traceroute</button>
+                  <button class="btn btn-sm" onclick="sendWoL('${d.mac}', '${d.ip}')">Wake-on-LAN</button>
+                </div>
+              </div>
+              <div>
+                <div style="font-size:10px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px;">Ports / Services</div>
+                <div class="control-grid">
+                  <button class="btn btn-sm" onclick="runPortRangeScan('${d.ip}', 1, 1000)">TCP scan 1–1000</button>
+                  <button class="btn btn-sm btn-primary" onclick="runPortRangeScan('${d.ip}', 1, 10000)">TCP scan 1–10000</button>
+                  <button class="btn btn-sm" onclick="runPortRangeScan('${d.ip}', 1, 65535)">TCP scan 1–65535 (slow)</button>
+                  <button class="btn btn-sm" onclick="runDeepNmap('${d.ip}')">Nmap service/version (-sV)</button>
+                </div>
+              </div>
+              <div>
+                <div style="font-size:10px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px;">Protocol audits</div>
+                <div class="control-grid">
+                  <button class="btn btn-sm" onclick="runSshAudit('${d.ip}', 22)">SSH audit (:22)</button>
+                  <button class="btn btn-sm" onclick="runSmbAudit('${d.ip}', 445)">SMB signing audit (:445)</button>
+                  <button class="btn btn-sm" onclick="runDnsAudit('${d.ip}')">DNS/DNSSEC audit (:53)</button>
+                  <button class="btn btn-sm" onclick="runNtpAudit('${d.ip}')">NTP audit (:123)</button>
+                  ${d.is_gateway ? `<button class="btn btn-sm btn-primary" onclick="runUpnpNatAudit('${d.ip}')">UPnP NAT audit</button>` : ''}
+                </div>
+              </div>
+              ${(smartProto || (!d.is_local && !d.is_gateway)) ? `<div>
+                <div style="font-size:10px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px;">Control</div>
+                <div class="control-grid">
+                  ${!d.is_local && !d.is_gateway ? (
+                    isQuarantined
+                      ? `<button class="btn btn-sm btn-primary" onclick="toggleQuarantine('${d.ip}', '${d.mac}', 'release')">Release quarantine</button>`
+                      : `<button class="btn btn-sm btn-danger" onclick="toggleQuarantine('${d.ip}', '${d.mac}', 'engage')">Quarantine host</button>`
+                  ) : ''}
+                  ${smartProto ? `
+                    <button class="btn btn-sm btn-primary" onclick="controlSmartHome('${d.ip}', '${smartProto}', 'on')">Smart relay ON</button>
+                    <button class="btn btn-sm btn-danger" onclick="controlSmartHome('${d.ip}', '${smartProto}', 'off')">Smart relay OFF</button>
+                  ` : ''}
+                </div>
+              </div>` : ''}
+            </div>
+            <div id="consoleWrap" style="display:none;margin-top:8px;">
+              <pre class="terminal-output" id="consolePre"></pre>
+            </div>
           </details>
         </div>
 
@@ -2178,8 +2238,11 @@
       try {
         if (!offensiveAuthorized()) { offensiveOutput({ok: false, error: 'authorization=true is required; tick explicit authorization.'}); return; }
         const extra = parseJsonInput('offActionInput', {});
+        const selectedAction = document.getElementById('offActionSelect')?.value || extra.action || 'port-scan';
         const body = {
+          action: selectedAction,
           ...extra,
+          action: selectedAction || extra.action,
           targets: extra.targets || offensiveTargets(),
           authorized_scope: extra.authorized_scope || offensiveScope(),
           authorization: true,
@@ -2327,7 +2390,9 @@
     }
 
     async function runPortRangeScan(ip, start_port, end_port) {
-      await runConsoleAction(`Concurrent TCP Port Scan (${start_port}-${end_port}) -> ${ip}`, fetch('/api/action/port-range-scan', {
+      const total = Math.max(0, (Number(end_port)||0) - (Number(start_port)||0) + 1);
+      const label = total >= 65535 ? `Full TCP port scan (1-65535, slow) -> ${ip}` : `TCP port scan (${start_port}-${end_port}) -> ${ip}`;
+      await runConsoleAction(label, fetch('/api/action/port-range-scan', {
         method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ip, start_port, end_port})
       }).then(r => r.json()));
     }
@@ -3090,13 +3155,19 @@
       ` : `<div style="font-size:11.5px;color:var(--text-muted);">Click "Run Benchmark" to measure multi-stream WAN download, upload &amp; bufferbloat.</div>`;
     }
 
-    function initOrUpdateMap() {
+    function initOrUpdateMap(forceRefresh = false) {
       if (!appState || !appState.wan) return;
       const wan = appState.wan;
-      const lat = wan.latitude || 39.8291;
-      const lon = wan.longitude || -86.0859;
+      const lat = Number(wan.latitude) || 39.8291;
+      const lon = Number(wan.longitude) || -86.0859;
+      const mapEl = document.getElementById('wanMap');
+      if (!mapEl) return;
 
       if (!mapReady) {
+        if (typeof L === 'undefined') {
+          mapEl.innerHTML = '<div style="padding:12px;color:#b91c1c;font-size:12px;">Map library unavailable (Leaflet not loaded).</div>';
+          return;
+        }
         mapReady = true;
         const esriSat = L.tileLayer(
           'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
@@ -3118,11 +3189,13 @@
           fillOpacity: 0.12,
           radius: 1200
         }).addTo(leafletMap).bindPopup(
-          `<b>WAN Egress &amp; 5G Sector</b><br/>IP: ${wan.public_ip || '—'}<br/>ISP: ${wan.isp || '—'}<br/>${[wan.city, wan.region, wan.country].filter(Boolean).join(', ') || 'Location unavailable'}<br/>Lat/Lon: ${Number(lat).toFixed(5)}, ${Number(lon).toFixed(5)}`
+          `<b>WAN Egress / Reported Location</b><br/>IP: ${wan.public_ip || '—'}<br/>ISP: ${wan.isp || '—'}<br/>${[wan.city, wan.region, wan.country].filter(Boolean).join(', ') || 'Location unavailable'}<br/>Lat/Lon: ${Number(lat).toFixed(5)}, ${Number(lon).toFixed(5)}`
         ).openPopup();
       } else if (leafletMap) {
+        leafletMap.setView([lat, lon], leafletMap.getZoom() || 13);
         leafletMap.invalidateSize();
       }
+      setTimeout(() => { try { leafletMap && leafletMap.invalidateSize(); } catch (e) {} }, 120);
     }
 
     function populateDesktopGeigerSelect() {
@@ -4474,6 +4547,7 @@ async function loadTensionCube(){const box=document.getElementById('tensionCubeB
 async function loadWaveLensStatus(){const r=await fetch('/api/integrations/wave-lens/status');document.getElementById('integrationDetail').textContent=JSON.stringify(await r.json(),null,2);}
 async function loadSupStatus(){const r=await fetch('/api/integrations/systems-update-protocol/status');document.getElementById('integrationDetail').textContent=JSON.stringify(await r.json(),null,2);}
 async function loadSumStatus(){const r=await fetch('/api/integrations/sum-organism/status');document.getElementById('integrationDetail').textContent=JSON.stringify(await r.json(),null,2);}
+async function runSumOrganism(){const box=document.getElementById('integrationDetail');box.textContent='Running SUM Organism…';try{const r=await fetch('/api/integrations/sum-organism/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({dry_run:true})});box.textContent=JSON.stringify(await r.json(),null,2);}catch(e){box.textContent='Error: '+e.message;}}
 </script>
 
   <!-- SUBSCRIPTION, STRIPE CHECKOUT & CRYPTOGRAPHIC LICENSE MODAL -->
