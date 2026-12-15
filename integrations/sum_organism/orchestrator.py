@@ -9,7 +9,6 @@ when a bridge file is missing or its upstream dependencies are unavailable.
 
 from __future__ import annotations
 
-import asyncio
 import json
 from pathlib import Path
 from typing import Any
@@ -497,7 +496,6 @@ class SumOrganism:
         # 5. ATTEST
         # ------------------------------------------------------------------
         spore_id = None
-        attested = False
         try:
             if spore is None:
                 raise RuntimeError("Spore bridge unavailable")
@@ -632,6 +630,9 @@ class SumOrganism:
         # ------------------------------------------------------------------
         # 7. REDTEAM (authorization-gated effector layer for the sovereign platform)
         # ------------------------------------------------------------------
+        class AuthorizationError(ValueError):
+            pass
+
         redteam_result: dict[str, Any] = {}
         try:
             redteam = self._make_redteam_bridge()

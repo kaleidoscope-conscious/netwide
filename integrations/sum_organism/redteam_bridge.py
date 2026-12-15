@@ -34,7 +34,6 @@ returns an ``available: false`` report instead of crashing the organism loop.
 from __future__ import annotations
 
 import asyncio
-import hashlib
 import ipaddress
 import json
 import shutil
@@ -557,7 +556,7 @@ class RedTeamBridge:
     # ------------------------------------------------------------------ #
     def _deterministic_module(self, dest: str) -> str:
         """Return deterministic source for a missing module (fallback template)."""
-        name = Path(dest).name
+        _name = Path(dest).name
         stem = Path(dest).stem
 
         if "nation_state" in dest:
